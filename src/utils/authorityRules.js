@@ -97,6 +97,8 @@ export function relationshipsFor(existingEntry) {
   const rels = new Set();
   const o = existingEntry?.orientation;
   if (o === 'perpendicular') rels.add('crossing');
+  else if (o === 'skew') { rels.add('crossing'); rels.add('skew'); }
+  else if (o === 'connection') rels.add('connection');
   else if (o === 'parallel') rels.add('parallel');
   const p = existingEntry?.position;
   if (p && p !== 'unspecified') rels.add(p);

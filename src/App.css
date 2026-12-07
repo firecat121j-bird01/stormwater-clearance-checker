@@ -1487,3 +1487,8 @@ textarea:focus-visible {
   margin: 0; padding: 7px 10px; font-size: 0.8rem; color: var(--risk-low);
   background: rgba(46, 125, 67, 0.1); border-radius: var(--radius);
 }
+.filters__hint { margin: 2px 0 0; font-size: 0.7rem; color: var(--ink-faint); }
+.filter-row__label { min-width: 118px; }
+.orient-toggle--wrap { flex-wrap: wrap; }
+.orient-toggle--wrap .orient-btn { flex: 1 1 45%; }
+.skew-field { margin-top: 8px; }

@@ -23,13 +23,63 @@ const fmt = (val) => {
   return `${val} mm`;
 };
 
-const RELATIONSHIP_FILTERS = [
+// Labels for the Interaction column (orientation + position).
+const RELATIONSHIP_LABELS = [
   ...RELATIONSHIPS,
+  { value: 'skew', label: 'Skewed crossing' },
+  { value: 'connection', label: 'Connects into it' },
   { value: 'unspecified', label: 'Position not specified' },
+];
+
+// Position filter. Crossing / parallel are deliberately not filters: the user
+// already chose the orientation for every nearby service in the form.
+const POSITION_FILTERS = [
+  { value: 'above', label: 'Proposed above' },
+  { value: 'below', label: 'Proposed below' },
+  { value: 'beside', label: 'Beside' },
+  { value: 'unknown', label: 'Location unknown' },
+  { value: 'unspecified', label: 'Not specified' },
+];
+const POSITION_VALUES = POSITION_FILTERS.map((p) => p.value);
+
+const RISK_FILTERS = [
+  { value: 'critical', label: 'Critical' },
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+];
+
+const FLAG_FILTERS = [
+  { value: 'clash', label: 'Section-view clash' },
+  { value: 'rule', label: 'Authority rule governs' },
+  { value: 'tbn', label: 'To be negotiated (TBN)' },
+  { value: 'hold', label: 'Hold point' },
+  { value: 'nodata', label: 'No published figure' },
+  { value: 'skew', label: 'Skewed crossing' },
+  { value: 'connection', label: 'Connection (approval)' },
 ];
 
 // True when an authority rule (an ID like "AG-01") governs the value.
 const isRule = (basis) => typeof basis === 'string' && /^[A-Z]{2}-\d+$/.test(basis);
+
+// The pair's position relative to the proposed service ("unspecified" when
+// the form recorded none).
+function positionOf(p) {
+  return p.relationships.find((r) => POSITION_VALUES.includes(r)) ?? 'unspecified';
+}
+
+// Things on a pair that need the designer's attention.
+function flagsOf(p) {
+  const f = [];
+  if (p.conflicts?.length) f.push('clash');
+  if (isRule(p.governing.hBasis) || isRule(p.governing.vBasis)) f.push('rule');
+  if (p.governing.status === 'tbn') f.push('tbn');
+  if (p.rules.some((r) => r.kind === 'hold')) f.push('hold');
+  if (p.published.status === 'none') f.push('nodata');
+  if (p.relationships.includes('skew')) f.push('skew');
+  if (p.relationships.includes('connection')) f.push('connection');
+  return f;
+}
 
 // One row of toggle chips. `selected` is a Set; empty = everything.
 function ChipFilter({ label, options, selected, onChange, counts }) {
@@ -109,8 +159,10 @@ function SourceLink({ source }) {
 export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange }) {
   const [tab, setTab] = useState('clearances');
   const [authFilter, setAuthFilter] = useState(() => new Set());
-  const [relFilter, setRelFilter] = useState(() => new Set());
+  const [posFilter, setPosFilter] = useState(() => new Set());
   const [methodFilter, setMethodFilter] = useState(() => new Set());
+  const [riskFilter, setRiskFilter] = useState(() => new Set());
+  const [flagFilter, setFlagFilter] = useState(() => new Set());
 
   const proposedKey = group?.proposed_key ?? null;
   const existingKeys = useMemo(
@@ -123,35 +175,45 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
     [group, sectionAssets],
   );
 
-  // Interaction values of a pair for the filter ("unspecified" when the form
-  // recorded no position).
+  // Interaction column text: orientation chosen in the form, then position.
   const relsOf = (p) => {
-    const r = new Set(p.relationships);
-    if (!['above', 'below', 'beside', 'unknown'].some((x) => r.has(x))) r.add('unspecified');
-    return r;
+    const rels = p.relationships.filter((r) => !POSITION_VALUES.includes(r));
+    // A skewed crossing is shown once, as "Skewed crossing", not also "Crossing".
+    return [...(rels.includes('skew') ? rels.filter((r) => r !== 'crossing') : rels), positionOf(p)];
   };
+  const relText = (p) => relsOf(p).filter((r) => r !== 'unspecified').map((r) => (r === 'skew' && p.entry?.skew_angle_deg
+    ? `Skewed crossing (${p.entry.skew_angle_deg}°)` : labelFor(RELATIONSHIP_LABELS, r))).join(', ');
 
   const counts = useMemo(() => {
-    const auth = {}; const rel = {};
+    const auth = {}; const pos = {}; const risk = {}; const flag = {}; const method = {};
+    const add = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
     for (const p of pairs) {
-      auth[p.authority] = (auth[p.authority] ?? 0) + 1;
-      for (const r of relsOf(p)) rel[r] = (rel[r] ?? 0) + 1;
+      add(auth, p.authority);
+      add(pos, positionOf(p));
+      add(risk, p.risk.level);
+      for (const f of flagsOf(p)) add(flag, f);
+      for (const m of new Set(p.rules.filter((r) => r.kind === 'method').map((r) => r.work_method))) add(method, m);
     }
-    return { auth, rel };
+    return { auth, pos, risk, flag, method };
   }, [pairs]);
 
+  // Each row narrows the list; within a row, any selected value matches.
   const visiblePairs = pairs
     .map((p, index) => ({ ...p, index }))
     .filter((p) => pass(authFilter, p.authority)
-      && (relFilter.size === 0 || [...relsOf(p)].some((r) => relFilter.has(r))));
+      && pass(posFilter, positionOf(p))
+      && pass(riskFilter, p.risk.level)
+      && (flagFilter.size === 0 || flagsOf(p).some((f) => flagFilter.has(f))));
 
   const rulesShown = (p) => p.rules.filter((r) =>
     pass(authFilter, r.displayAuthority)
     && (r.kind !== 'method' || pass(methodFilter, r.work_method)));
 
-  const filtersOn = authFilter.size + relFilter.size + methodFilter.size > 0;
+  const filtersOn = authFilter.size + posFilter.size + methodFilter.size
+    + riskFilter.size + flagFilter.size > 0;
   const clearFilters = () => {
-    setAuthFilter(new Set()); setRelFilter(new Set()); setMethodFilter(new Set());
+    setAuthFilter(new Set()); setPosFilter(new Set()); setMethodFilter(new Set());
+    setRiskFilter(new Set()); setFlagFilter(new Set());
   };
 
   // Excavation guide: unique service types across proposed + existing.
@@ -241,11 +303,24 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
             <ChipFilter label="Authority" selected={authFilter} onChange={setAuthFilter}
               counts={counts.auth}
               options={AUTHORITIES.filter((a) => counts.auth[a.value])} />
-            <ChipFilter label="Interaction" selected={relFilter} onChange={setRelFilter}
-              counts={counts.rel}
-              options={RELATIONSHIP_FILTERS.filter((r) => counts.rel[r.value])} />
+            <ChipFilter label="Position" selected={posFilter} onChange={setPosFilter}
+              counts={counts.pos}
+              options={POSITION_FILTERS.filter((o) => counts.pos[o.value])} />
             <ChipFilter label="Work method" selected={methodFilter} onChange={setMethodFilter}
-              options={WORK_METHODS} />
+              counts={counts.method}
+              options={WORK_METHODS.filter((o) => counts.method[o.value])} />
+            <ChipFilter label="Risk" selected={riskFilter} onChange={setRiskFilter}
+              counts={counts.risk}
+              options={RISK_FILTERS.filter((o) => counts.risk[o.value])} />
+            {Object.keys(counts.flag).length > 0 && (
+              <ChipFilter label="Needs attention" selected={flagFilter} onChange={setFlagFilter}
+                counts={counts.flag}
+                options={FLAG_FILTERS.filter((o) => counts.flag[o.value])} />
+            )}
+            <p className="filters__hint">
+              Work method only shows or hides that method&apos;s rules below; it never changes
+              clearances. The interaction type (parallel, perpendicular, skewed, connection) is set per service in the form.
+            </p>
             {filtersOn && (
               <button type="button" className="filters__clear" onClick={clearFilters}>
                 Clear filters
@@ -270,13 +345,17 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                 {visiblePairs.map((p) => (
                   <tr key={p.index} className={p.governing.status === 'tbn' ? 'row--warn' : ''}>
                     <td>{labelForKey(p.key)}</td>
-                    <td>{[...relsOf(p)].map((r) => labelFor(RELATIONSHIP_FILTERS, r)).join(', ')}</td>
+                    <td>{relText(p)}</td>
+                    {p.governing.status === 'connection' ? (
+                      <td className="num strong" colSpan={2}>Junction — n/a</td>
+                    ) : (<>
                     <td className="num strong">
                       <ValueCell value={p.governing.h} basis={p.governing.hBasis} published={p.published.h} />
                     </td>
                     <td className="num strong">
                       <ValueCell value={p.governing.v} basis={p.governing.vBasis} published={p.published.v} />
                     </td>
+                    </>)}
                     <td>
                       {p.published.confidence ? (
                         <span className={`conf conf--${p.published.confidence}`}>

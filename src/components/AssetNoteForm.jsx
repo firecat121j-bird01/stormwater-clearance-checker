@@ -100,17 +100,37 @@ function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subL
 
 const emptyExisting = () => ({ type: '', key: '', orientation: 'parallel', position: 'unspecified' });
 
+// How a nearby service meets the proposed trench. Skewed crossings and
+// connections were added because parallel / perpendicular alone could not
+// describe them; "connects" only applies to existing drainage.
+const ORIENTATIONS = [
+  { value: 'parallel', label: '‖ Parallel (runs alongside)' },
+  { value: 'perpendicular', label: '✛ Perpendicular (crosses)' },
+  { value: 'skew', label: '∠ Skewed crossing' },
+  { value: 'connection', label: '⤙ Connects into it', onlyFor: 'stormwater' },
+];
+const isCrossing = (o) => o === 'perpendicular' || o === 'skew';
+const angleOk = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) && n > 0 && n < 90;
+};
+
 export default function AssetNoteForm({ onSave, onCancel, saving }) {
   const [propType, setPropType] = useState('');
   const [propKey, setPropKey] = useState('');
   const [rows, setRows] = useState([emptyExisting()]);
   const [note, setNote] = useState('');
 
-  const updateRow = (i, next) => setRows((rs) => rs.map((r, idx) => (idx === i ? next : r)));
+  const updateRow = (i, next) => {
+    // A connection only makes sense into existing drainage.
+    const fixed = next.orientation === 'connection' && next.key !== 'stormwater'
+      ? { ...next, orientation: 'parallel' } : next;
+    setRows((rs) => rs.map((r, idx) => (idx === i ? fixed : r)));
+  };
   const addRow = () => setRows((rs) => [...rs, emptyExisting()]);
   const removeRow = (i) => setRows((rs) => rs.filter((_, idx) => idx !== i));
 
-  const rowOk = (r) => r.key && r.orientation;
+  const rowOk = (r) => r.key && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
   const complete = propKey && rows.length && rows.every(rowOk);
 
   const handleSave = () =>
@@ -124,6 +144,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
         // Trees and footings are point features beside the trench.
         orientation: isFeatureKey(r.key) ? 'parallel' : r.orientation,
         ...(isFeatureKey(r.key) ? {} : { position: r.position }),
+        ...(r.orientation === 'skew' && !isFeatureKey(r.key) ? { skew_angle_deg: parseFloat(r.skew_angle_deg) } : {}),
         ...(r.key === 'tree' ? { tree: r.tree ?? {} } : {}),
         ...(r.key === 'foundation' ? { foundation: r.foundation ?? {} } : {}),
       })),
@@ -180,32 +201,48 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                 <FeatureFields row={row} onChange={(next) => updateRow(i, next)} />
               )}
 
-              {/* orientation: parallel vs perpendicular (crossing) */}
+              {/* how it meets the proposed trench */}
               {!isFeatureKey(row.key) && (<>
               <div className="orient-row">
-                <span className="form-field__label">Orientation to the proposed trench</span>
-                <div className="orient-toggle">
-                  <button
-                    type="button"
-                    className={`orient-btn ${row.orientation === 'parallel' ? 'on' : ''}`}
-                    onClick={() => updateRow(i, { ...row, orientation: 'parallel' })}
-                  >
-                    ‖ Parallel (runs alongside)
-                  </button>
-                  <button
-                    type="button"
-                    className={`orient-btn ${row.orientation === 'perpendicular' ? 'on' : ''}`}
-                    onClick={() => updateRow(i, { ...row, orientation: 'perpendicular' })}
-                  >
-                    ✛ Perpendicular (crosses)
-                  </button>
+                <span className="form-field__label">Interaction with the proposed trench</span>
+                <div className="orient-toggle orient-toggle--wrap">
+                  {ORIENTATIONS.filter((o) => !o.onlyFor || o.onlyFor === row.key).map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className={`orient-btn ${row.orientation === o.value ? 'on' : ''}`}
+                      onClick={() => updateRow(i, { ...row, orientation: o.value })}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {row.orientation === 'perpendicular' && (
+              {row.orientation === 'skew' && (
+                <label className="form-field skew-field">
+                  <span className="form-field__label">Crossing angle to the trench (°)</span>
+                  <input
+                    type="number" inputMode="decimal" min="1" max="89"
+                    value={row.skew_angle_deg ?? ''}
+                    placeholder="e.g. 45"
+                    onChange={(e) => updateRow(i, { ...row, skew_angle_deg: e.target.value })}
+                  />
+                  <span className="form-field__hint">90° would be perpendicular. Enter 1–89°.</span>
+                </label>
+              )}
+
+              {isCrossing(row.orientation) && (
                 <p className="cross-hint">
                   ✛ Crossing service — set its depth and diameter in the Section view tab
                   after saving.
+                </p>
+              )}
+
+              {row.orientation === 'connection' && (
+                <p className="cross-hint">
+                  ⤙ The proposed line joins this drain at a designed junction. Separation does
+                  not apply at the junction; council approval is needed.
                 </p>
               )}
 

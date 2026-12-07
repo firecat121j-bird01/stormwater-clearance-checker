@@ -37,7 +37,7 @@ function place(a, clearanceFor) {
     return { ...a, kind: 'foundation', cx: x, cy: depth, width, depth, angle, r: width / 2 };
   }
 
-  const isCross = a.orientation === 'perpendicular';
+  const isCross = a.orientation === 'perpendicular' || a.orientation === 'skew';
   const yRaw = num(a.y);
   const diaRaw = num(a.dia);
   if (yRaw === null || diaRaw === null) return null;
@@ -49,7 +49,8 @@ function place(a, clearanceFor) {
   const r = toMm(diaRaw, a.unit) / 2;
 
   let zone = null;
-  if (a.role === 'existing') {
+  // A connection joins the existing drain, so no no-go zone is drawn round it.
+  if (a.role === 'existing' && a.orientation !== 'connection') {
     const c = clearanceFor(a);
     const h = typeof c.h === 'number' ? c.h : null;
     const v = typeof c.v === 'number' ? c.v : null;

@@ -192,6 +192,22 @@ export function assessPair(proposedKey, entry) {
   if (rules.some((r) => r.kind === 'hold')) {
     risk.factors.push('Location is unknown — a hold point applies until the asset is potholed.');
   }
+  // Interaction types beyond parallel / perpendicular.
+  if (entry.orientation === 'skew') {
+    const deg = Number(entry.skew_angle_deg);
+    if (Number.isFinite(deg) && deg > 0 && deg < 90) {
+      const factor = 1 / Math.sin((deg * Math.PI) / 180);
+      risk.factors.push(`Skewed crossing at ${deg}° — the trench exposes about ${factor.toFixed(1)}× the length of a square crossing. Authorities require crossings as close to perpendicular as practicable (e.g. AG-07, JM-03).`);
+      if (deg < 45) {
+        risk.level = bump(risk.level);
+        risk.factors.push('Crossing angle under 45° — risk raised one level. Consider realigning to cross closer to 90°.');
+      }
+    }
+  }
+  if (entry.orientation === 'connection') {
+    risk.factors.push('Connection into existing drainage: separation does not apply at the junction. Design the junction (pit or approved connection), keep the existing grade and bedding, and obtain council approval (s.138 Roads Act permit in the road reserve) — see CO-01.');
+  }
+
   if (h.basis && h.basis !== 'published') {
     risk.factors.push(`Horizontal clearance governed by authority rule ${h.basis} (stricter than the published figure).`);
   }
@@ -201,7 +217,9 @@ export function assessPair(proposedKey, entry) {
 
   return {
     key, entry, authority, relationships, published, rules, risk,
-    governing: {
+    governing: entry.orientation === 'connection' ? {
+      h: null, v: null, hBasis: null, vBasis: null, status: 'connection',
+    } : {
       h: h.value, v: v.value, hBasis: h.basis, vBasis: v.basis,
       status: published.status === 'tbn' ? 'tbn'
         : isNum(h.value) || isNum(v.value) ? 'ok' : published.status,

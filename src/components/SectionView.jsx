@@ -90,7 +90,7 @@ function FoundationInputs({ asset, onChange }) {
 
 function AssetInputs({ asset, onChange }) {
   const nominal = nominalDepthFor(asset.key);
-  const isCross = asset.orientation === 'perpendicular';
+  const isCross = asset.orientation === 'perpendicular' || asset.orientation === 'skew';
   const isTree = asset.key === 'tree';
   const isFooting = asset.key === 'foundation';
   return (
@@ -99,7 +99,9 @@ function AssetInputs({ asset, onChange }) {
         <span className={`sv-swatch sv-swatch--${isTree ? 'tree' : isFooting ? 'footing' : asset.role}`} />
         {asset.label}
         <span className="sv-role">
-          {asset.role === 'proposed' ? 'Proposed' : isTree ? 'Tree' : isFooting ? 'Footing' : isCross ? 'Crossing' : 'Existing'}
+          {asset.role === 'proposed' ? 'Proposed' : isTree ? 'Tree' : isFooting ? 'Footing'
+            : asset.orientation === 'skew' ? 'Skewed crossing'
+              : asset.orientation === 'connection' ? 'Connection' : isCross ? 'Crossing' : 'Existing'}
         </span>
       </div>
       {isTree && <TreeInputs asset={asset} onChange={onChange} />}

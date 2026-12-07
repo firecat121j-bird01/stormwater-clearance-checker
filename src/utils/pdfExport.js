@@ -176,7 +176,7 @@ async function svgToPng(svgEl, scale = 2) {
 // ---- PDF assembly ----------------------------------------------------------
 
 const REL_LABELS = {
-  crossing: 'Cross', parallel: 'Parallel', above: 'Above', below: 'Below',
+  crossing: 'Cross', skew: 'Skewed', connection: 'Connects', parallel: 'Parallel', above: 'Above', below: 'Below',
   beside: 'Beside', unknown: 'Unknown loc.',
 };
 
@@ -275,9 +275,12 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
       const c = p.published;
       return {
         existing: labelForKey(p.key),
-        orient: p.relationships.map((r) => REL_LABELS[r] ?? r).join(', ') || '-',
-        h: fmtVal(p.governing.h) + ruleTag(p.governing.hBasis),
-        v: fmtVal(p.governing.v) + ruleTag(p.governing.vBasis),
+        orient: p.relationships
+          .filter((r) => !(r === 'crossing' && p.relationships.includes('skew')))
+          .map((r) => (r === 'skew' && p.entry?.skew_angle_deg ? `Skewed ${p.entry.skew_angle_deg} deg` : REL_LABELS[r] ?? r))
+          .join(', ') || '-',
+        h: p.governing.status === 'connection' ? 'Junction' : fmtVal(p.governing.h) + ruleTag(p.governing.hBasis),
+        v: p.governing.status === 'connection' ? 'n/a' : fmtVal(p.governing.v) + ruleTag(p.governing.vBasis),
         conf: c.status === 'calc' ? 'Calculated'
           : c.confidence === 'high' ? 'High' : c.confidence === 'medium' ? 'Medium (SOCC)' : '-',
         risk: (p.risk.level || '').toUpperCase(),
