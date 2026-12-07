@@ -1,0 +1,92 @@
+// Sits directly over the plan image inside the zoom-transformed stage, so
+// highlights scale/pan with the plan automatically. Highlights are POLYGONS
+// stored as fractional points [{x,y}, …] (0..1). Older rectangle annotations
+// (with a.rect and no a.points) still render via a derived 4-point polygon.
+
+import RiskBadge from './RiskBadge';
+
+const pct = (f) => `${f * 100}%`;
+
+// Points for an annotation: prefer polygon, else derive from its rect.
+export function pointsOf(a) {
+  if (a.points && a.points.length >= 2) return a.points;
+  if (a.rect) {
+    const { x, y, w, h } = a.rect;
+    return [
+      { x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h },
+    ];
+  }
+  return [];
+}
+
+function centroid(pts) {
+  if (!pts.length) return { x: 0, y: 0 };
+  const s = pts.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), { x: 0, y: 0 });
+  return { x: s.x / pts.length, y: s.y / pts.length };
+}
+
+export default function HighlightLayer({
+  annotations,
+  draftPoints, // in-progress polygon points (fractions)
+  cursor, // live cursor point (fractions) for the rubber-band segment
+  selectedId,
+  onSelect,
+  riskById, // { [annotationId]: 'low'|'medium'|'high'|'critical' }
+}) {
+  return (
+    <svg className="highlight-layer" viewBox="0 0 100 100" preserveAspectRatio="none">
+      {annotations.map((a, i) => {
+        const pts = pointsOf(a);
+        if (pts.length < 3) return null;
+        const risk = riskById?.[a.id];
+        const c = centroid(pts);
+        const poly = pts.map((p) => `${p.x * 100},${p.y * 100}`).join(' ');
+        return (
+          <g key={a.id} className="hl-group" onClick={(e) => { e.stopPropagation(); onSelect(a); }}>
+            <polygon
+              className={`hl-poly hl-poly--${risk ?? 'none'} ${selectedId === a.id ? 'hl-poly--selected' : ''}`}
+              points={poly}
+            />
+            <g className="hl-tag" transform={`translate(${c.x * 100} ${c.y * 100})`}>
+              <circle className="hl-tag__bg" r="0.35" />
+              <text className="hl-tag__num" textAnchor="middle" dominantBaseline="central">{i + 1}</text>
+            </g>
+          </g>
+        );
+      })}
+
+      {/* in-progress polygon */}
+      {draftPoints && draftPoints.length > 0 && (
+        <g className="hl-draft">
+          {draftPoints.length >= 2 && (
+            <polyline
+              className="hl-draft__line"
+              points={draftPoints.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
+            />
+          )}
+          {cursor && draftPoints.length >= 1 && (
+            <line
+              className="hl-draft__rubber"
+              x1={draftPoints[draftPoints.length - 1].x * 100}
+              y1={draftPoints[draftPoints.length - 1].y * 100}
+              x2={cursor.x * 100}
+              y2={cursor.y * 100}
+            />
+          )}
+          {cursor && draftPoints.length >= 2 && (
+            <line
+              className="hl-draft__close"
+              x1={cursor.x * 100}
+              y1={cursor.y * 100}
+              x2={draftPoints[0].x * 100}
+              y2={draftPoints[0].y * 100}
+            />
+          )}
+          {draftPoints.map((p, i) => (
+            <circle key={i} className="hl-draft__dot" cx={p.x * 100} cy={p.y * 100} r="0.35" />
+          ))}
+        </g>
+      )}
+    </svg>
+  );
+}

@@ -1,0 +1,313 @@
+// Renders the plan (image directly; PDFs via pdf.js to a canvas image),
+// provides wheel/button zoom + drag pan, and drag-to-draw highlights.
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import HighlightLayer from './HighlightLayer';
+import ZoomControls from './ZoomControls';
+
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 12;
+
+async function renderPdfPage(source, pageNum) {
+  const pdfjs = await import('pdfjs-dist');
+  const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url'))
+    .default;
+  // Single-file build inlines the worker as a data: URI, which the browser
+  // won't spawn as a Worker; re-wrap as a blob URL (same origin).
+  try {
+    const blob = await (await fetch(workerUrl)).blob();
+    pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+  } catch {
+    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  }
+
+  const loadingTask =
+    source instanceof Blob
+      ? pdfjs.getDocument({ data: await source.arrayBuffer() })
+      : pdfjs.getDocument(source);
+
+  const pdf = await loadingTask.promise;
+  const page = await pdf.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 2.5 }); // crisp for zooming in
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport })
+    .promise;
+  return { dataUrl: canvas.toDataURL('image/png'), pageCount: pdf.numPages };
+}
+
+export default function PlanViewer({
+  plan,
+  annotations,
+  selectedId,
+  onSelectAnnotation,
+  onHighlightDrawn, // (rectFractions) => void
+  pendingRect, // rect shown while the form is open
+  riskById,
+  onImageReady, // (dataUrlOrUrl) => void — for PDF export
+}) {
+  const containerRef = useRef(null);
+  const stageRef = useRef(null);
+
+  const [imgSrc, setImgSrc] = useState(null);
+  const [imgDims, setImgDims] = useState({ w: 0, h: 0 });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [mode, setMode] = useState('pan');
+
+  const dragState = useRef(null); // pan drag
+  const [polyPoints, setPolyPoints] = useState([]); // in-progress polygon (fractions)
+  const [cursor, setCursor] = useState(null); // live cursor for rubber-band
+
+  // ---- load plan (image or PDF page) ----
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        if (plan.file_type === 'application/pdf') {
+          const source = plan._file ?? plan.url;
+          const { dataUrl, pageCount: n } = await renderPdfPage(source, page);
+          if (cancelled) return;
+          setImgSrc(dataUrl);
+          onImageReady?.(dataUrl);
+          setPageCount(n);
+        } else {
+          if (cancelled) return;
+          setImgSrc(plan.url);
+          onImageReady?.(plan.url);
+          setPageCount(1);
+        }
+      } catch (e) {
+        if (!cancelled) setLoadError(`Could not load plan: ${e.message ?? e}`);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [plan, page]);
+
+  // ---- fit to view when image dimensions known ----
+  const fitToView = useCallback(() => {
+    const c = containerRef.current;
+    if (!c || !imgDims.w) return;
+    const pad = 32;
+    const scale = Math.min(
+      (c.clientWidth - pad) / imgDims.w,
+      (c.clientHeight - pad) / imgDims.h,
+      1.5
+    );
+    setZoom(Math.max(scale, MIN_ZOOM));
+    setOffset({
+      x: (c.clientWidth - imgDims.w * scale) / 2,
+      y: (c.clientHeight - imgDims.h * scale) / 2,
+    });
+  }, [imgDims]);
+
+  useEffect(() => {
+    fitToView();
+  }, [fitToView]);
+
+  // ---- zoom helpers (anchored to a point in container coords) ----
+  function zoomAt(factor, cx, cy) {
+    setZoom((prev) => {
+      const next = Math.min(Math.max(prev * factor, MIN_ZOOM), MAX_ZOOM);
+      const ratio = next / prev;
+      setOffset((o) => ({
+        x: cx - (cx - o.x) * ratio,
+        y: cy - (cy - o.y) * ratio,
+      }));
+      return next;
+    });
+  }
+
+  function handleWheel(e) {
+    e.preventDefault();
+    const rect = containerRef.current.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top);
+  }
+
+  // native listener so preventDefault works (React wheel is passive)
+  useEffect(() => {
+    const c = containerRef.current;
+    if (!c) return;
+    const fn = (e) => handleWheel(e);
+    c.addEventListener('wheel', fn, { passive: false });
+    return () => c.removeEventListener('wheel', fn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- pointer position → image fraction ----
+  function toFraction(clientX, clientY) {
+    const rect = stageRef.current.getBoundingClientRect();
+    return {
+      fx: (clientX - rect.left) / rect.width,
+      fy: (clientY - rect.top) / rect.height,
+    };
+  }
+
+  function finishPolygon() {
+    if (polyPoints.length >= 3) {
+      const clamped = polyPoints.map((p) => ({
+        x: Math.max(0, Math.min(p.x, 1)),
+        y: Math.max(0, Math.min(p.y, 1)),
+      }));
+      onHighlightDrawn(clamped, page);
+    }
+    setPolyPoints([]);
+    setCursor(null);
+  }
+
+  function cancelPolygon() {
+    setPolyPoints([]);
+    setCursor(null);
+  }
+
+  function handlePointerDown(e) {
+    if (e.button !== 0) return;
+    if (mode === 'highlight' && imgSrc) {
+      // Click adds a vertex. Clicking near the first point closes the shape.
+      const { fx, fy } = toFraction(e.clientX, e.clientY);
+      if (polyPoints.length >= 3) {
+        const first = polyPoints[0];
+        const near = Math.hypot(first.x - fx, first.y - fy) < 0.015;
+        if (near) { finishPolygon(); return; }
+      }
+      setPolyPoints((pts) => [...pts, { x: fx, y: fy }]);
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragState.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origin: { ...offset },
+    };
+  }
+
+  function handlePointerMove(e) {
+    if (mode === 'highlight' && polyPoints.length > 0) {
+      const { fx, fy } = toFraction(e.clientX, e.clientY);
+      setCursor({ x: fx, y: fy });
+      return;
+    }
+    if (dragState.current) {
+      const d = dragState.current;
+      setOffset({
+        x: d.origin.x + (e.clientX - d.startX),
+        y: d.origin.y + (e.clientY - d.startY),
+      });
+    }
+  }
+
+  function handleDoubleClick(e) {
+    if (mode === 'highlight' && polyPoints.length >= 3) {
+      e.preventDefault();
+      finishPolygon();
+    }
+  }
+
+  function handlePointerUp() {
+    dragState.current = null;
+  }
+
+  const pageAnnotations = annotations.filter(
+    (a) => (a.page ?? 1) === page
+  );
+
+  return (
+    <div className="plan-viewer">
+      <ZoomControls
+        zoom={zoom}
+        onZoomIn={() => {
+          const c = containerRef.current;
+          zoomAt(1.25, c.clientWidth / 2, c.clientHeight / 2);
+        }}
+        onZoomOut={() => {
+          const c = containerRef.current;
+          zoomAt(1 / 1.25, c.clientWidth / 2, c.clientHeight / 2);
+        }}
+        onReset={fitToView}
+        mode={mode}
+        onModeChange={setMode}
+        page={page}
+        pageCount={pageCount}
+        onPageChange={setPage}
+      />
+
+      <div
+        ref={containerRef}
+        className={`plan-canvas plan-canvas--${mode}`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onDoubleClick={handleDoubleClick}
+      >
+        {loading && <div className="plan-status">Rendering plan…</div>}
+        {loadError && <div className="plan-status plan-status--error">{loadError}</div>}
+
+        {imgSrc && (
+          <div
+            ref={stageRef}
+            className="plan-stage"
+            style={{
+              width: imgDims.w || 'auto',
+              height: imgDims.h || 'auto',
+              transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
+            }}
+          >
+            <img
+              src={imgSrc}
+              alt={plan.name}
+              draggable={false}
+              onLoad={(e) =>
+                setImgDims({
+                  w: e.target.naturalWidth,
+                  h: e.target.naturalHeight,
+                })
+              }
+            />
+            <HighlightLayer
+              annotations={pageAnnotations}
+              draftPoints={polyPoints}
+              cursor={cursor}
+              selectedId={selectedId}
+              onSelect={onSelectAnnotation}
+              riskById={riskById}
+            />
+          </div>
+        )}
+      </div>
+
+      {mode === 'highlight' && polyPoints.length > 0 && (
+        <div className="poly-controls">
+          <span className="poly-controls__count">{polyPoints.length} point{polyPoints.length === 1 ? '' : 's'}</span>
+          <button
+            className="btn btn--primary btn--sm"
+            disabled={polyPoints.length < 3}
+            onClick={finishPolygon}
+          >
+            Finish shape
+          </button>
+          <button className="btn btn--ghost btn--sm" onClick={cancelPolygon}>Cancel</button>
+        </div>
+      )}
+
+      <p className="plan-hint">
+        {mode === 'highlight'
+          ? 'Click to place each corner of the area. Click the first point again, double-click, or press “Finish shape” to close it — then the note form opens.'
+          : 'Drag to pan · scroll to zoom · switch to Highlight to mark an area.'}
+      </p>
+    </div>
+  );
+}
