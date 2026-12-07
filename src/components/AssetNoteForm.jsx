@@ -5,12 +5,72 @@
 // each one the user also chooses ORIENTATION — parallel (runs along the trench)
 // or perpendicular (crosses it). A perpendicular/crossing service is a point in
 // the section, so it also needs its DEPTH and DIAMETER. No work-method question
-// here — excavation guidance appears afterwards on its own tab.
+// here — work method is a filter on the results instead.
+//
+// Each nearby service can also record its POSITION relative to the proposed
+// service (above / below / beside / location unknown); that selects the
+// matching authority rules. Trees and foundations are logged here too, with
+// the sizes their protection zones are calculated from.
 
 import { useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
+import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
 
 const { taxonomy } = CLEARANCE_DATA;
+const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
+
+const POSITIONS = [
+  { value: 'unspecified', label: 'Not specified' },
+  { value: 'above', label: 'Proposed passes above it' },
+  { value: 'below', label: 'Proposed passes below it' },
+  { value: 'beside', label: 'Beside it (same level)' },
+  { value: 'unknown', label: 'Location unknown — not yet potholed' },
+];
+
+function MmField({ label, value, onChange, placeholder, hint }) {
+  return (
+    <label className="form-field">
+      <span className="form-field__label">{label}</span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min="0"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {hint && <span className="form-field__hint">{hint}</span>}
+    </label>
+  );
+}
+
+// Size inputs for a tree or a footing.
+function FeatureFields({ row, onChange }) {
+  if (row.key === 'tree') {
+    const t = row.tree ?? {};
+    const set = (k, v) => onChange({ ...row, tree: { ...t, [k]: v } });
+    return (
+      <div className="feature-fields">
+        <MmField label="Trunk diameter at 1.4 m (DBH, mm)" value={t.dbh_mm ?? ''} placeholder="e.g. 400"
+          onChange={(v) => set('dbh_mm', v)} hint="Sets the tree protection zone (12 × DBH)." />
+        <MmField label="Diameter above root buttress (mm)" value={t.drb_mm ?? ''} placeholder="e.g. 500"
+          onChange={(v) => set('drb_mm', v)} hint="Sets the structural root zone." />
+      </div>
+    );
+  }
+  const f = row.foundation ?? {};
+  const set = (k, v) => onChange({ ...row, foundation: { ...f, [k]: v } });
+  return (
+    <div className="feature-fields feature-fields--3">
+      <MmField label="Footing width (mm)" value={f.width_mm ?? ''} placeholder="e.g. 600"
+        onChange={(v) => set('width_mm', v)} />
+      <MmField label="Underside depth (mm)" value={f.depth_mm ?? ''} placeholder="e.g. 800"
+        onChange={(v) => set('depth_mm', v)} />
+      <MmField label="Load-spread angle (°)" value={f.angle_deg ?? ''} placeholder={String(DEFAULT_FOOTING_ANGLE)}
+        onChange={(v) => set('angle_deg', v)} hint="From horizontal. 45° default." />
+    </div>
+  );
+}
 
 function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subLabel, autoFocus }) {
   const group = groups.find((g) => g.type === typeValue);
@@ -38,7 +98,7 @@ function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subL
   );
 }
 
-const emptyExisting = () => ({ type: '', key: '', orientation: 'parallel' });
+const emptyExisting = () => ({ type: '', key: '', orientation: 'parallel', position: 'unspecified' });
 
 export default function AssetNoteForm({ onSave, onCancel, saving }) {
   const [propType, setPropType] = useState('');
@@ -61,7 +121,11 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
       existing: rows.map((r) => ({
         existing_type: r.type,
         existing_key: r.key,
-        orientation: r.orientation,
+        // Trees and footings are point features beside the trench.
+        orientation: isFeatureKey(r.key) ? 'parallel' : r.orientation,
+        ...(isFeatureKey(r.key) ? {} : { position: r.position }),
+        ...(r.key === 'tree' ? { tree: r.tree ?? {} } : {}),
+        ...(r.key === 'foundation' ? { foundation: r.foundation ?? {} } : {}),
       })),
     });
 
@@ -103,7 +167,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                 )}
               </div>
               <TypeSubtype
-                groups={taxonomy.existing}
+                groups={EXISTING_GROUPS}
                 typeValue={row.type}
                 subKey={row.key}
                 onType={(t) => updateRow(i, { ...row, type: t, key: '' })}
@@ -112,7 +176,12 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                 subLabel="Asset"
               />
 
+              {isFeatureKey(row.key) && (
+                <FeatureFields row={row} onChange={(next) => updateRow(i, next)} />
+              )}
+
               {/* orientation: parallel vs perpendicular (crossing) */}
+              {!isFeatureKey(row.key) && (<>
               <div className="orient-row">
                 <span className="form-field__label">Orientation to the proposed trench</span>
                 <div className="orient-toggle">
@@ -139,6 +208,19 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                   after saving.
                 </p>
               )}
+
+              <label className="form-field position-field">
+                <span className="form-field__label">Position relative to the proposed service</span>
+                <select
+                  value={row.position ?? 'unspecified'}
+                  onChange={(e) => updateRow(i, { ...row, position: e.target.value })}
+                >
+                  {POSITIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </select>
+              </label>
+              </>)}
             </div>
           ))}
 

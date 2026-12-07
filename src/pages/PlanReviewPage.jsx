@@ -9,7 +9,7 @@ import {
   saveAnnotation,
   deleteAnnotation,
 } from '../services/annotationsService';
-import { lookupClearance, riskForPair, worstLevel } from '../utils/clearanceEngine';
+import { assessSection } from '../utils/clearanceEngine';
 import { generateReport, svgElementToPng } from '../utils/pdfExport';
 
 export default function PlanReviewPage({ plan, onBack }) {
@@ -31,18 +31,14 @@ export default function PlanReviewPage({ plan, onBack }) {
   }, [plan.id]);
 
   // Worst risk per highlight, for the box colour and saved-notes badges.
+  // Includes authority rules and any clashes drawn in the section view.
   const riskById = useMemo(() => {
     const out = {};
     for (const a of annotations) {
-      const existing = a.existing ?? [];
-      const levels = existing.map((e) => {
-        const c = lookupClearance(a.proposed_key, e.existing_key);
-        return riskForPair(a.proposed_key, e.existing_key, c).level;
-      });
-      out[a.id] = levels.length ? worstLevel(levels) : 'low';
+      out[a.id] = assessSection(a, sectionAssets[a.id]).worst;
     }
     return out;
-  }, [annotations]);
+  }, [annotations, sectionAssets]);
 
   // Seed placements for any section that doesn't have them yet. Existing
   // entries are left untouched so user input is never lost.
@@ -124,6 +120,7 @@ export default function PlanReviewPage({ plan, onBack }) {
         annotations,
         planImgSrc,
         sectionImages,
+        sectionAssets,
       });
     } catch (e) {
       setError(`Could not generate report: ${e.message ?? e}`);
@@ -197,7 +194,7 @@ export default function PlanReviewPage({ plan, onBack }) {
         {annotations.map((a) => (
           <SectionDiagram
             key={a.id}
-            proposedKey={a.proposed_key}
+            annotation={a}
             assets={sectionAssets[a.id] ?? []}
             svgId={`section-view-svg-export-${a.id}`}
           />

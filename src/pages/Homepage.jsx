@@ -6,9 +6,9 @@ import Robert_bird_logo from '../assets/Robert_bird_logo.png';
 const STEPS = [
   ['Upload', 'Drop in a BYDA or design plan (PDF or image).'],
   ['Zoom', 'Navigate to where stormwater works meet existing services.'],
-  ['Highlight', 'Drag a box over the interaction area.'],
-  ['Log', 'Dropdowns capture the work, the asset, and the method.'],
-  ['Check', 'The rules database returns clearances and a risk ranking.'],
+  ['Highlight', 'Click around the interaction area to outline it.'],
+  ['Log', 'Pick the proposed service and every nearby service, tree or footing.'],
+  ['Check', 'Get governing clearances, authority rules and a risk ranking — filter by authority, interaction and work method.'],
 ];
 
 export default function HomePage({ onOpenPlan }) {

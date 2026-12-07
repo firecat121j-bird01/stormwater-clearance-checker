@@ -58,6 +58,10 @@ export default function PlanViewer({
   const [pageCount, setPageCount] = useState(1);
 
   const [zoom, setZoom] = useState(1);
+  // Current zoom for the (once-registered) wheel handler. Kept outside the
+  // state updater so StrictMode's double-invoked updaters can't apply the
+  // offset change twice.
+  const zoomRef = useRef(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [mode, setMode] = useState('pan');
 
@@ -107,7 +111,8 @@ export default function PlanViewer({
       (c.clientHeight - pad) / imgDims.h,
       1.5
     );
-    setZoom(Math.max(scale, MIN_ZOOM));
+    zoomRef.current = Math.max(scale, MIN_ZOOM);
+    setZoom(zoomRef.current);
     setOffset({
       x: (c.clientWidth - imgDims.w * scale) / 2,
       y: (c.clientHeight - imgDims.h * scale) / 2,
@@ -120,15 +125,15 @@ export default function PlanViewer({
 
   // ---- zoom helpers (anchored to a point in container coords) ----
   function zoomAt(factor, cx, cy) {
-    setZoom((prev) => {
-      const next = Math.min(Math.max(prev * factor, MIN_ZOOM), MAX_ZOOM);
-      const ratio = next / prev;
-      setOffset((o) => ({
-        x: cx - (cx - o.x) * ratio,
-        y: cy - (cy - o.y) * ratio,
-      }));
-      return next;
-    });
+    const prev = zoomRef.current;
+    const next = Math.min(Math.max(prev * factor, MIN_ZOOM), MAX_ZOOM);
+    const ratio = next / prev;
+    zoomRef.current = next;
+    setZoom(next);
+    setOffset((o) => ({
+      x: cx - (cx - o.x) * ratio,
+      y: cy - (cy - o.y) * ratio,
+    }));
   }
 
   function handleWheel(e) {

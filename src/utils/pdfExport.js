@@ -9,11 +9,8 @@
 // Everything is rendered client-side; no data leaves the browser.
 
 import { jsPDF } from 'jspdf';
-import {
-  labelForKey, typeForKey, lookupClearance, riskForPair, allExcavationDocs,
-} from './clearanceEngine';
+import { labelForKey, allExcavationDocs, assessSection } from './clearanceEngine';
 
-const MM = (v) => v; // jsPDF unit is mm
 const PAGE_W = 210;
 const PAGE_H = 297;
 const MARGIN = 16;
@@ -178,7 +175,12 @@ async function svgToPng(svgEl, scale = 2) {
 
 // ---- PDF assembly ----------------------------------------------------------
 
-export async function generateReport({ plan, annotations, planImgSrc, sectionImages }) {
+const REL_LABELS = {
+  crossing: 'Cross', parallel: 'Parallel', above: 'Above', below: 'Below',
+  beside: 'Beside', unknown: 'Unknown loc.',
+};
+
+export async function generateReport({ plan, annotations, planImgSrc, sectionImages, sectionAssets }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   let y = MARGIN;
   const list = annotations ?? [];
@@ -225,7 +227,7 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
   for (let si = 0; si < list.length; si++) {
     const annotation = list[si];
     const proposedKey = annotation.proposed_key;
-    const existing = annotation.existing ?? [];
+    const assessment = assessSection(annotation, sectionAssets?.[annotation.id]);
 
     // each section starts on a fresh page so the diagram leads cleanly
     if (si > 0 || y > PAGE_H - 120) { doc.addPage(); y = MARGIN; }
@@ -260,32 +262,61 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     // 2. Clearances beneath — slender table, wide reference column
     y = sectionHeading(doc, 'Minimum separation summary', y);
     const cols = [
-      { key: 'existing', label: 'Existing service', w: 44, align: 'left' },
-      { key: 'orient',   label: 'Orient.',          w: 13, align: 'center' },
-      { key: 'h',        label: 'Horiz.',           w: 15, align: 'center', bold: true },
-      { key: 'v',        label: 'Vert.',            w: 14, align: 'center', bold: true },
-      { key: 'conf',     label: 'Confidence',       w: 20, align: 'center' },
-      { key: 'risk',     label: 'Risk',             w: 14, align: 'center', bold: true },
-      { key: 'ref',      label: 'Reference',        w: 58, align: 'left' },
+      { key: 'existing', label: 'Existing service', w: 40, align: 'left' },
+      { key: 'orient',   label: 'Interact.',        w: 18, align: 'center' },
+      { key: 'h',        label: 'Horiz.',           w: 17, align: 'center', bold: true },
+      { key: 'v',        label: 'Vert.',            w: 16, align: 'center', bold: true },
+      { key: 'conf',     label: 'Confidence',       w: 18, align: 'center' },
+      { key: 'risk',     label: 'Risk',             w: 13, align: 'center', bold: true },
+      { key: 'ref',      label: 'Reference',        w: 56, align: 'left' },
     ];
-    const rows = existing.map((e) => {
-      const ek = e.existing_key;
-      const c = lookupClearance(proposedKey, ek);
-      const risk = riskForPair(proposedKey, ek, c);
+    const ruleTag = (b) => (b && b !== 'published' && b !== 'calc' ? ` [${b}]` : '');
+    const rows = assessment.pairs.map((p) => {
+      const c = p.published;
       return {
-        existing: labelForKey(ek),
-        orient: e.orientation === 'perpendicular' ? 'Cross' : 'Parallel',
-        h: fmtVal(c.h),
-        v: fmtVal(c.v),
-        conf: c.confidence === 'high' ? 'High' : c.confidence === 'medium' ? 'Medium (SOCC)' : '-',
-        risk: (risk.level || '').toUpperCase(),
-        riskLevel: risk.level,
+        existing: labelForKey(p.key),
+        orient: p.relationships.map((r) => REL_LABELS[r] ?? r).join(', ') || '-',
+        h: fmtVal(p.governing.h) + ruleTag(p.governing.hBasis),
+        v: fmtVal(p.governing.v) + ruleTag(p.governing.vBasis),
+        conf: c.status === 'calc' ? 'Calculated'
+          : c.confidence === 'high' ? 'High' : c.confidence === 'medium' ? 'Medium (SOCC)' : '-',
+        risk: (p.risk.level || '').toUpperCase(),
+        riskLevel: p.risk.level,
         ref: c.source ? `${c.source.doc}${c.source.ref ? ` (${c.source.ref})` : ''}` : '-',
         refUrl: c.source?.url ?? null,
       };
     });
     y = drawTable(doc, cols, rows, y);
-    y += 4;
+    y += 3;
+
+    // Section-view clashes and the authority rules behind each pair.
+    const clashes = assessment.model.conflicts;
+    const ruleLines = [];
+    assessment.pairs.forEach((p) => {
+      for (const r of p.rules) {
+        ruleLines.push(`${r.id} (${labelForKey(p.key)}, ${r.base_risk}): ${r.requirement}`);
+      }
+    });
+    if (clashes.length || ruleLines.length) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.2);
+      if (clashes.length) {
+        doc.setTextColor(194, 37, 37);
+        for (const c of clashes) y = wrapText(doc, `Clash: ${c.message}`, MARGIN, y, CONTENT_W, 3.4);
+        y += 1.5;
+      }
+      if (ruleLines.length) {
+        y = sectionHeading(doc, 'Authority rules applied', y);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(60, 70, 82);
+        for (const ln of ruleLines) { y = wrapText(doc, ln, MARGIN, y, CONTENT_W, 3.3); y += 0.8; }
+        doc.setFontSize(6.6);
+        doc.setTextColor(120, 130, 140);
+        y = wrapText(doc, 'A rule ID in brackets next to a clearance means that authority rule is stricter than the published figure and governs.', MARGIN, y, CONTENT_W, 3.1);
+      }
+      y += 3;
+    }
   }
 
   // ---- Consolidated excavation references at the very bottom ----

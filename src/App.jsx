@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import HomePage from './pages/Homepage.jsx';
 import PlanReviewPage from './pages/PlanReviewPage.jsx';
+import ZapierChatbot from './components/ZapierChatbot.jsx';
 import './App.css';
 
 export default function App() {
@@ -25,10 +26,7 @@ export default function App() {
       </main>
 
       <div className="chatbot-host">
-        <zapier-interfaces-chatbot-embed
-          is-popup="true"
-          chatbot-id="cmripkzug001h19cky3nzr124"
-        />
+        <ZapierChatbot />
       </div>
 
       <footer className="footer">
