@@ -1,8 +1,9 @@
 // Results for a selected highlight. Two tabs:
 //   1. Clearances — a summary table (horizontal + vertical separation and a
 //      quick reference link for every nearby service), then per-pair detail.
-//   2. Excavation — a guide (as a table) of excavation requirements for each
-//      service type present, shown AFTER the user has checked clearances.
+//   2. Excavation — depth of cover, then the excavation requirements that
+//      protect the existing assets in the section (ExcavationGuide.jsx),
+//      filterable by asset, owner and activity, without repeats.
 //
 // Data is looked up from the Revised_Excel-sourced clearance data, combined
 // with the authority rules in csvData/clearance_rules.csv (the stricter value
@@ -12,10 +13,13 @@
 import { useMemo, useState } from 'react';
 import RiskBadge from './RiskBadge';
 import SectionView from './SectionView';
+import ExcavationGuide from './ExcavationGuide';
+import ChipFilter, { pass } from './ChipFilter';
 import {
-  labelForKey, typeForKey, excavationForType, nominalDepthFor, assessSection,
+  labelForKey, nominalDepthFor, assessSection,
 } from '../utils/clearanceEngine';
 import { AUTHORITIES, RELATIONSHIPS, WORK_METHODS, labelFor } from '../data/dropdownOptions';
+import { citeText, versionText, refTypeLabel, isUnofficialUrl } from '../utils/sources';
 
 const fmt = (val) => {
   if (val === 'TBN') return 'TBN';
@@ -55,6 +59,7 @@ const FLAG_FILTERS = [
   { value: 'tbn', label: 'To be negotiated (TBN)' },
   { value: 'hold', label: 'Hold point' },
   { value: 'nodata', label: 'No published figure' },
+  { value: 'secondary', label: 'General guidance only (SOCC)' },
   { value: 'skew', label: 'Skewed crossing' },
   { value: 'connection', label: 'Connection (approval)' },
 ];
@@ -76,50 +81,70 @@ function flagsOf(p) {
   if (p.governing.status === 'tbn') f.push('tbn');
   if (p.rules.some((r) => r.kind === 'hold')) f.push('hold');
   if (p.published.status === 'none') f.push('nodata');
+  if (p.secondaryOnly) f.push('secondary');
   if (p.relationships.includes('skew')) f.push('skew');
   if (p.relationships.includes('connection')) f.push('connection');
   return f;
 }
 
-// One row of toggle chips. `selected` is a Set; empty = everything.
-function ChipFilter({ label, options, selected, onChange, counts }) {
-  const toggle = (v) => {
-    const next = new Set(selected);
-    if (next.has(v)) next.delete(v); else next.add(v);
-    onChange(next);
-  };
-  return (
-    <div className="filter-row" role="group" aria-label={label}>
-      <span className="filter-row__label">{label}</span>
-      <button type="button" className={`chip ${selected.size === 0 ? 'chip--on' : ''}`}
-        aria-pressed={selected.size === 0} onClick={() => onChange(new Set())}>
-        All
-      </button>
-      {options.map((o) => (
-        <button key={o.value} type="button"
-          className={`chip ${selected.has(o.value) ? 'chip--on' : ''}`}
-          aria-pressed={selected.has(o.value)}
-          onClick={() => toggle(o.value)}>
-          {o.label}{counts ? <span className="chip__count">{counts[o.value] ?? 0}</span> : null}
-        </button>
-      ))}
-    </div>
-  );
-}
 
-const pass = (set, value) => set.size === 0 || set.has(value);
-
-function ValueCell({ value, basis, published }) {
+function ValueCell({ value, basis, published, secondary }) {
   return (
     <>
       {fmt(value)}
       {isRule(basis) && (
-        <span className="basis-tag" title={`Governed by authority rule ${basis}. Published figure: ${fmt(published)}`}>
+        <span className="basis-tag"
+          title={`Governed by authority rule ${basis}. ${secondary ? 'General SOCC' : 'Published'} figure: ${fmt(published)}`}>
           {basis}
+        </span>
+      )}
+      {basis === 'published' && secondary && (
+        <span className="basis-tag basis-tag--secondary" title="General guidance from the SOCC guide (secondary reference)">
+          SOCC
         </span>
       )}
     </>
   );
+}
+
+// Where the governing value comes from, in words.
+function basisOf(p) {
+  if (p.published.status === 'calc') return { text: 'Calculated', cls: 'calc' };
+  if (p.governing.status === 'connection') return { text: 'Junction', cls: 'calc' };
+  if (p.published.status === 'none' && !p.values.owner.present) return { text: 'No data', cls: 'none' };
+  if (p.secondaryOnly) return { text: 'SOCC only · secondary', cls: 'secondary' };
+  if (p.values.general) return { text: 'Owner rule (SOCC also shown)', cls: 'owner' };
+  return { text: 'Asset owner', cls: 'owner' };
+}
+
+// Citation for whatever a governing value is based on: a rule ID (with the
+// rule's first source) or the published figure.
+function basisCite(p, basis) {
+  if (basis === 'published') {
+    return p.published.register
+      ? citeText(p.published.register, p.published.source?.ref)
+      : p.published.source?.doc ?? '';
+  }
+  const rule = p.rules.find((r) => r.id === basis);
+  if (!rule) return basis ?? '';
+  return `${rule.id} — ${rule.sources?.[0] ? citeText(rule.sources[0], rule.clause) : rule.cited_as}`;
+}
+
+// Cited register documents with versions, linked.
+function SourceList({ sources, clause, fallback }) {
+  if (!sources?.length) return <span>{fallback || 'No source recorded'}</span>;
+  return sources.map((src, i) => (
+    <span key={src.id} className="src-item">
+      {i > 0 ? '; ' : ''}
+      {src.url ? (
+        <a href={src.url} target="_blank" rel="noreferrer" title={refTypeLabel(src.reference_type)}>
+          {citeText(src, i === 0 ? clause : '')}
+        </a>
+      ) : citeText(src, i === 0 ? clause : '')}
+      {src.reference_type === 'secondary' && <em className="src-secondary"> (secondary)</em>}
+      {isUnofficialUrl(src.url) && <em className="src-warn"> (unofficial link)</em>}
+    </span>
+  ));
 }
 
 function RuleCard({ rule }) {
@@ -139,14 +164,18 @@ function RuleCard({ rule }) {
       </header>
       <p className="rule-card__req">{rule.requirement}</p>
       {rule.notes && <p className="rule-card__notes">{rule.notes}</p>}
-      <p className="rule-card__source">{rule.source_document}</p>
+      <p className="rule-card__source">
+        <SourceList sources={rule.sources} clause={rule.clause} fallback={rule.cited_as} />
+        {!rule.clause && <span className="src-warn"> · clause not recorded</span>}
+      </p>
     </div>
   );
 }
 
-function SourceLink({ source }) {
+function SourceLink({ source, register }) {
   if (!source) return <span className="src-none">No source</span>;
-  const text = `${source.doc}${source.ref ? ` · ${source.ref}` : ''}`;
+  const reg = register ?? null;
+  const text = `${source.doc}${reg ? ` (${versionText(reg)})` : ''}${source.ref ? ` · ${source.ref}` : ''}`;
   return source.url ? (
     <a href={source.url} target="_blank" rel="noreferrer" title={text}>
       {source.doc}
@@ -215,16 +244,6 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
     setAuthFilter(new Set()); setPosFilter(new Set()); setMethodFilter(new Set());
     setRiskFilter(new Set()); setFlagFilter(new Set());
   };
-
-  // Excavation guide: unique service types across proposed + existing.
-  const excTypes = useMemo(() => {
-    const types = new Set();
-    if (proposedKey) types.add(typeForKey(proposedKey));
-    for (const ek of existingKeys) types.add(typeForKey(ek));
-    return [...types]
-      .map((t) => ({ type: t, guide: excavationForType(t) }))
-      .filter((x) => x.guide);
-  }, [proposedKey, existingKeys]);
 
   // Nominal depth of cover for the proposed asset and each existing service,
   // for the table at the top of the Excavation tab. De-duplicated by key.
@@ -336,7 +355,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                   <th>Interaction</th>
                   <th className="num">Horizontal</th>
                   <th className="num">Vertical</th>
-                  <th>Confidence</th>
+                  <th>Basis</th>
                   <th>Risk</th>
                   <th>Reference</th>
                 </tr>
@@ -350,22 +369,23 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                       <td className="num strong" colSpan={2}>Junction — n/a</td>
                     ) : (<>
                     <td className="num strong">
-                      <ValueCell value={p.governing.h} basis={p.governing.hBasis} published={p.published.h} />
+                      <ValueCell value={p.governing.h} basis={p.governing.hBasis} published={p.published.h} secondary={!!p.values.general} />
                     </td>
                     <td className="num strong">
-                      <ValueCell value={p.governing.v} basis={p.governing.vBasis} published={p.published.v} />
+                      <ValueCell value={p.governing.v} basis={p.governing.vBasis} published={p.published.v} secondary={!!p.values.general} />
                     </td>
                     </>)}
                     <td>
-                      {p.published.confidence ? (
-                        <span className={`conf conf--${p.published.confidence}`}>
-                          {p.published.status === 'calc' ? 'Calculated'
-                            : p.published.confidence === 'high' ? 'High' : 'Medium · SOCC'}
-                        </span>
-                      ) : '—'}
+                      <span className={`basis basis--${basisOf(p).cls}`}>{basisOf(p).text}</span>
                     </td>
                     <td><RiskBadge level={p.risk.level} compact /></td>
-                    <td className="ref-cell"><SourceLink source={p.published.source} /></td>
+                    <td className="ref-cell">
+                      {isRule(p.governing.hBasis) || isRule(p.governing.vBasis) ? (
+                        <span title={[...new Set([p.governing.hBasis, p.governing.vBasis])].filter(Boolean).map((bs) => basisCite(p, bs)).join('\n')}>
+                          {[...new Set([p.governing.hBasis, p.governing.vBasis])].filter(isRule).map((bs) => basisCite(p, bs)).join('; ')}
+                        </span>
+                      ) : <SourceLink source={p.published.source} register={p.published.register} />}
+                    </td>
                   </tr>
                 ))}
                 {visiblePairs.length === 0 && (
@@ -383,8 +403,10 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
           {visiblePairs.some((p) => isRule(p.governing.hBasis) || isRule(p.governing.vBasis)) && (
             <p className="callout">
               A rule ID next to a value (e.g. <span className="basis-tag">AG-01</span>) means an
-              authority rule is stricter than the published figure and governs. Hover it to see
-              the published figure; both are listed in the detail below.
+              authority rule governs. <span className="basis-tag basis-tag--secondary">SOCC</span> means
+              the value is general guidance from the SOCC guide (a secondary reference). The asset
+              owner&apos;s requirement and the SOCC figure are listed separately in the detail below;
+              the stricter governs.
             </p>
           )}
 
@@ -425,18 +447,47 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                   </div>
                 )}
               </div>
-              {(isRule(p.governing.hBasis) || isRule(p.governing.vBasis)) && (
-                <p className="pair-detail__compare">
-                  Published figure: H {fmt(published.h)} · V {fmt(published.v)}.
-                  Authority rules: {isRule(p.governing.hBasis) ? `H ${fmt(p.governing.h)} (${p.governing.hBasis})` : 'H not stricter'}
-                  {' · '}
-                  {isRule(p.governing.vBasis) ? `V ${fmt(p.governing.v)} (${p.governing.vBasis})` : 'V not stricter'}.
-                  The stricter value governs.
-                </p>
+              {p.governing.status !== 'connection' && p.published.status !== 'calc' && (
+                <table className="dataset-compare">
+                  <thead>
+                    <tr><th>Dataset</th><th className="num">H</th><th className="num">V</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr className={p.values.owner.present ? '' : 'dataset-compare--missing'}>
+                      <td>Asset owner / authority</td>
+                      {p.values.owner.present ? (<>
+                        <td className="num">{fmt(p.values.owner.h)}</td>
+                        <td className="num">{fmt(p.values.owner.v)}</td>
+                      </>) : (
+                        <td colSpan={2}>Not recorded</td>
+                      )}
+                    </tr>
+                    <tr className={`dataset-compare__ref ${p.values.owner.present ? '' : 'dataset-compare--missing'}`}>
+                      <td colSpan={3}>
+                        {p.values.owner.present
+                          ? [...new Set([p.values.owner.hBasis, p.values.owner.vBasis])]
+                            .filter(Boolean).map((bs) => basisCite(p, bs)).join(' · ')
+                          : 'Confirm the owner-specific clearance with the asset owner.'}
+                      </td>
+                    </tr>
+                    {p.values.general && (<>
+                      <tr className="dataset-compare--secondary">
+                        <td>General guidance (SOCC, secondary)</td>
+                        <td className="num">{fmt(p.values.general.h)}</td>
+                        <td className="num">{fmt(p.values.general.v)}</td>
+                      </tr>
+                      <tr className="dataset-compare--secondary dataset-compare__ref">
+                        <td colSpan={3}>{citeText(p.values.general.register, p.values.general.source?.ref)}</td>
+                      </tr>
+                    </>)}
+                  </tbody>
+                </table>
               )}
               <p className="pair-detail__src">
-                Source: <SourceLink source={published.source} />
+                {p.published.status === 'calc' ? 'Source' : 'Published source'}:{' '}
+                <SourceLink source={published.source} register={published.register} />
                 {published.source?.ref ? ` (${published.source.ref})` : ''}
+                {published.register ? ` · ${versionText(published.register)}` : ''}
               </p>
               <ul className="factors">
                 {p.risk.factors.map((f, i) => <li key={i}>{f}</li>)}
@@ -506,93 +557,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
             );
           })()}
 
-          <p className="callout">
-            Excavation requirements for the service types in this highlight. Use as a
-            planning guide — confirm the method and permits with each authority.
-          </p>
-          {excTypes.map(({ type, guide }) => (
-            <div key={type} className="exc-block">
-              <h3 className="section-title">
-                {type === 'trees_structures' ? 'Trees & structures' : type.charAt(0).toUpperCase() + type.slice(1)}
-                <span className="section-title__sub">{guide.authority}</span>
-              </h3>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Process</th>
-                      <th>Minimum distance / requirement</th>
-                      <th>Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {guide.rows.map((row, i) => (
-                      <tr key={i}>
-                        <td>{row.process}{row.section ? <span className="sec"> ({row.section})</span> : null}</td>
-                        <td className="strong">{row.distance || '—'}</td>
-                        <td>{row.notes || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {/* One entry per source document, each with its own section/page
-                  and link (telecoms have separate Telstra and Optus documents). */}
-              {(guide.docs?.length ? guide.docs : [{
-                authority: guide.authority, title: guide.doc, url: guide.url, ref: null,
-              }]).map((d, di) => (
-                <p className="pair-detail__src" key={di}>
-                  <strong>{d.authority}</strong> —{' '}
-                  {d.url ? (
-                    <a href={d.url} target="_blank" rel="noreferrer">{d.title}</a>
-                  ) : d.title}
-                  {d.ref && d.ref !== 'Refer document' ? <> · {d.ref}</> : null}
-                </p>
-              ))}
-
-              {/* Full authority tables (Sydney Water publishes three of them,
-                  shown whenever a water, sewer or stormwater asset is present). */}
-              {(guide.tables ?? []).map((t, ti) => (
-                <div className="exc-subtable" key={ti}>
-                  <div className="group-h">{t.title}</div>
-                  <div className="table-wrap">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          {t.columns.map((c, ci) => (
-                            <th key={ci} className={ci > 0 && ci < t.columns.length - 1 ? '' : ''}>{c}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {t.rows.map((row, ri) => (
-                          <tr key={ri}>
-                            {row.map((cell, ci) => (
-                              <td key={ci} className={ci === 1 ? 'strong' : ''}>{cell || '—'}</td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {t.note && <p className="exc-subtable__note">{t.note}</p>}
-                  {t.source && (
-                    <p className="pair-detail__src">
-                      <strong>{t.source.authority}</strong> —{' '}
-                      {t.source.url ? (
-                        <a href={t.source.url} target="_blank" rel="noreferrer">{t.source.title}</a>
-                      ) : t.source.title}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
-          {excTypes.length === 0 && (
-            <p className="clearance-results__empty">
-              No excavation guidance available for these service types.
-            </p>
-          )}
+          <ExcavationGuide proposedKey={proposedKey} existingKeys={existingKeys} />
         </div>
       )}
 

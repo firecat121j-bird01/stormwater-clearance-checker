@@ -1,0 +1,23 @@
+id,owner,title,doc_number,version,version_date,url,reference_type,notes
+ausgrid_ns156,Ausgrid,Excavating Near Underground Cables or Conduits,NS156,Revision 6,2024-05-06,https://aopt-p-001.sitecorecontenthub.cloud/api/public/content/a08d51ed3f104abcb948a917638dd6c1?v=5df4bb0f,owner,
+ausgrid_qrg,Ausgrid,Quick Reference Guide - Working Near Ausgrid Assets,,,,,owner,Version and URL not recorded. Confirm the current issue with Ausgrid.
+ausgrid_network_standards,Ausgrid,Network Standards (transmission assets),,,,,owner,Cited generally. Record the specific standard number and revision.
+jemena_gas_9899,Jemena,Guideline for Constructing Around AS4645 Assets,GAS-9899-GL-CN-001,Revision 1,2025-03-11,https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf,owner,
+jemena_working_around_gas,Jemena,Working Around Gas Mains,,,,,owner,Version and URL not recorded. May be superseded by GAS-9899-GL-CN-001 - confirm.
+sw_pipe_assets,Sydney Water,Technical Guidelines - Building Over/Adjacent to Pipe Assets,,Version 6.1,2025-10,https://www.sydneywater.com.au/content/dam/sydneywater/documents/tech-guidelines-building-over-adjacent-pipe-assets.pdf,owner,
+sw_stormwater,Sydney Water,Guidelines for Building Over/Adjacent to Sydney Water Stormwater Assets,SW69,09/20,2020-09,https://www.sydneywater.com.au/content/dam/sydneywater/documents/guidelines-for-building-over-adjacent-to-sydney-water-stormwater-assets.pdf,owner,
+sw_technical_requirements,Sydney Water,Technical requirements / working near assets,,,,,owner,Cited generally. Record the specific document and version.
+wsa_02,WSAA,WSA 02 Sewerage Code (Sydney Water edition),WSA 02,,,,standard,Edition not recorded.
+wsa_03,WSAA,WSA 03 Water Supply Code (Sydney Water edition),WSA 03,,,,standard,Edition not recorded.
+telstra_wntp,Telstra,Working Near Telstra Plant,,,,,owner,Version and URL not recorded. Confirm the current issue with Telstra.
+telstra_apl,Telstra (BYDA),Accredited Plant Locators,,2026-06-10a,,https://lingering-feather-751.linkyhost.com,owner,Hosted on a file-sharing link. Replace with the official BYDA or Telstra URL.
+optus_ug_manual_c,Optus,UG Manual Part C - Existing Asset Identification & Protection,OM 10986,Version 11,2023,https://falling-haze-584.linkyhost.com/,owner,Hosted on a file-sharing link. Replace with the official Optus URL.
+safework_wnua,SafeWork NSW (WorkCover),Work Near Underground Assets Guide,Catalogue No. SW08773,2007,2007,https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SUB-6849%2120191210T012418.480%20GMT,regulator,URL is a copy attached to a planning submission. Replace with the SafeWork NSW URL.
+socc_guide,Streets Opening Conference (SOCC),Guide to Codes & Practices for Streets Opening,,Revision 5.5,2018,https://streetsopening.com.au/wp-content/uploads/2024/05/210222-SOCC-Guide-2018-Rev-5.5-Vert-Sep.pdf,secondary,General industry guidance. An asset owner's own requirement takes precedence.
+byda,Before You Dig Australia (BYDA),Duty of care - locate before you dig,,,,,secondary,General guidance.
+telecom_act,Commonwealth,Telecommunications Act 1997,,,,,legislation,
+as4645,Standards Australia,AS/NZS 4645 Gas distribution networks,AS/NZS 4645,,,,standard,Edition not recorded.
+as3500_3,Standards Australia,AS/NZS 3500.3 Plumbing and drainage - Stormwater drainage,AS/NZS 3500.3,,,,standard,Edition not recorded.
+as3996,Standards Australia,AS 3996 Access covers and grates,AS 3996,,,,standard,Edition not recorded.
+as4970,Standards Australia,AS 4970 Protection of trees on development sites,AS 4970-2009,2009,2009,,standard,
+council_specs,Local council,Civil works specifications and standard drawings,,,,,local,Varies by council. Record the council and document used on each project.

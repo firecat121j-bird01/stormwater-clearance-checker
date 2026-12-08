@@ -9,7 +9,9 @@
 // Everything is rendered client-side; no data leaves the browser.
 
 import { jsPDF } from 'jspdf';
-import { labelForKey, allExcavationDocs, assessSection } from './clearanceEngine';
+import { labelForKey, assessSection } from './clearanceEngine';
+import { citeText, versionText, refTypeLabel, isUnofficialUrl } from './sources';
+import { excavationForSection, ASSET_GROUPS } from './excavationGuide';
 
 const PAGE_W = 210;
 const PAGE_H = 297;
@@ -223,6 +225,9 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     }
   }
 
+  // Documents cited anywhere in the report, for the reference list at the end.
+  const usedSources = new Map();
+
   // ---- One block per section: SECTION VIEW FIRST, then clearances ----
   for (let si = 0; si < list.length; si++) {
     const annotation = list[si];
@@ -266,11 +271,17 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
       { key: 'orient',   label: 'Interact.',        w: 18, align: 'center' },
       { key: 'h',        label: 'Horiz.',           w: 17, align: 'center', bold: true },
       { key: 'v',        label: 'Vert.',            w: 16, align: 'center', bold: true },
-      { key: 'conf',     label: 'Confidence',       w: 18, align: 'center' },
+      { key: 'conf',     label: 'Basis',            w: 18, align: 'center' },
       { key: 'risk',     label: 'Risk',             w: 13, align: 'center', bold: true },
       { key: 'ref',      label: 'Reference',        w: 56, align: 'left' },
     ];
-    const ruleTag = (b) => (b && b !== 'published' && b !== 'calc' ? ` [${b}]` : '');
+    // Authority rules that set a governing value (cited instead of the published source).
+    const governingRules = (p) => [...new Set([p.governing.hBasis, p.governing.vBasis])]
+      .map((b) => p.rules.find((r) => r.id === b)).filter(Boolean);
+    const ruleTag = (b, p) => {
+      if (b === 'published' && p.values?.general) return ' [SOCC]';
+      return b && b !== 'published' && b !== 'calc' ? ` [${b}]` : '';
+    };
     const rows = assessment.pairs.map((p) => {
       const c = p.published;
       return {
@@ -279,14 +290,17 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
           .filter((r) => !(r === 'crossing' && p.relationships.includes('skew')))
           .map((r) => (r === 'skew' && p.entry?.skew_angle_deg ? `Skewed ${p.entry.skew_angle_deg} deg` : REL_LABELS[r] ?? r))
           .join(', ') || '-',
-        h: p.governing.status === 'connection' ? 'Junction' : fmtVal(p.governing.h) + ruleTag(p.governing.hBasis),
-        v: p.governing.status === 'connection' ? 'n/a' : fmtVal(p.governing.v) + ruleTag(p.governing.vBasis),
+        h: p.governing.status === 'connection' ? 'Junction' : fmtVal(p.governing.h) + ruleTag(p.governing.hBasis, p),
+        v: p.governing.status === 'connection' ? 'n/a' : fmtVal(p.governing.v) + ruleTag(p.governing.vBasis, p),
         conf: c.status === 'calc' ? 'Calculated'
-          : c.confidence === 'high' ? 'High' : c.confidence === 'medium' ? 'Medium (SOCC)' : '-',
+          : p.secondaryOnly ? 'SOCC only'
+            : p.values?.owner?.present ? 'Asset owner' : '-',
         risk: (p.risk.level || '').toUpperCase(),
         riskLevel: p.risk.level,
-        ref: c.source ? `${c.source.doc}${c.source.ref ? ` (${c.source.ref})` : ''}` : '-',
-        refUrl: c.source?.url ?? null,
+        ref: governingRules(p).length
+          ? governingRules(p).map((r) => `${r.id} - ${r.sources?.[0] ? citeText(r.sources[0], r.clause) : r.cited_as}`).join('; ')
+          : c.source ? `${c.source.doc}${c.source.ref ? ` (${c.source.ref})` : ''}${c.register ? `, ${versionText(c.register)}` : ''}` : '-',
+        refUrl: governingRules(p).length ? (governingRules(p)[0].sources?.[0]?.url || null) : c.source?.url ?? null,
       };
     });
     y = drawTable(doc, cols, rows, y);
@@ -297,8 +311,16 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     const ruleLines = [];
     assessment.pairs.forEach((p) => {
       for (const r of p.rules) {
-        ruleLines.push(`${r.id} (${labelForKey(p.key)}, ${r.base_risk}): ${r.requirement}`);
+        const cite = r.sources?.length ? ` Source: ${r.sources.map((src) => citeText(src)).join('; ')}${r.clause ? `, ${r.clause}` : ''}.` : '';
+        ruleLines.push(`${r.id} (${labelForKey(p.key)}, ${r.base_risk}): ${r.requirement}${cite}`);
       }
+      // Owner requirement and general SOCC guidance, kept apart.
+      if (p.values?.general) {
+        const o = p.values.owner;
+        ruleLines.push(`${labelForKey(p.key)}: asset owner / authority H ${o.present ? fmtVal(o.h) : 'not recorded'}, V ${o.present ? fmtVal(o.v) : 'not recorded'}; general guidance (SOCC, secondary) H ${fmtVal(p.values.general.h)}, V ${fmtVal(p.values.general.v)}. The stricter governs.`);
+      }
+      for (const src of p.rules.flatMap((r) => r.sources ?? [])) usedSources.set(src.id, src);
+      if (p.published?.register) usedSources.set(p.published.register.id, p.published.register);
     });
     if (clashes.length || ruleLines.length) {
       doc.setFont('helvetica', 'normal');
@@ -316,24 +338,49 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
         for (const ln of ruleLines) { y = wrapText(doc, ln, MARGIN, y, CONTENT_W, 3.3); y += 0.8; }
         doc.setFontSize(6.6);
         doc.setTextColor(120, 130, 140);
-        y = wrapText(doc, 'A rule ID in brackets next to a clearance means that authority rule is stricter than the published figure and governs.', MARGIN, y, CONTENT_W, 3.1);
+        y = wrapText(doc, 'A rule ID in brackets next to a clearance means that authority rule governs; [SOCC] means the value is general guidance from the SOCC guide (secondary reference).', MARGIN, y, CONTENT_W, 3.1);
+      }
+      y += 3;
+    }
+
+    // Excavation requirements for the existing assets in this section only.
+    const exc = excavationForSection(proposedKey, (annotation.existing ?? []).map((e) => e.existing_key));
+    if (exc.relevant.length || exc.missing.length) {
+      y = sectionHeading(doc, 'Excavation requirements', y);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(60, 70, 82);
+      for (const it of exc.relevant) {
+        if (it.source) usedSources.set(it.source.id, it.source);
+        y = wrapText(doc, `${it.owner} - ${it.process}: ${it.requirement || '-'}${it.clause ? ` (${it.clause})` : ''}${it.flag ? ` CHECK: ${it.flag}` : ''}`,
+          MARGIN, y, CONTENT_W, 3.3);
+        y += 0.6;
+      }
+      if (exc.missing.length) {
+        doc.setTextColor(150, 90, 0);
+        y = wrapText(doc, `No excavation requirements recorded for: ${exc.missing.map((g) => ASSET_GROUPS.find((x) => x.value === g)?.label ?? g).join(', ')}. Confirm with the asset owner or council.`, MARGIN, y, CONTENT_W, 3.3);
       }
       y += 3;
     }
   }
 
-  // ---- Consolidated excavation references at the very bottom ----
-  // The complete reference pack — every authority document, listed every time
-  // regardless of which services appear in the sections above.
-  const refs = allExcavationDocs();
+  // ---- References at the very bottom ----
+  // Every document behind a value, rule or excavation requirement in this
+  // report, once, with its version from the source register.
+  const refs = [...usedSources.values()].map((src) => ({
+    authority: `${src.owner} - ${refTypeLabel(src.reference_type)}`,
+    title: `${src.doc_number && !src.title.includes(src.doc_number) ? `${src.doc_number} ` : ''}${src.title}`,
+    ref: `${versionText(src)}${isUnofficialUrl(src.url) ? ' - unofficial link' : ''}`,
+    url: src.url || null,
+  }));
 
   if (refs.length) {
     if (y + 22 > PAGE_H - 18) { doc.addPage(); y = MARGIN; }
-    y = sectionHeading(doc, 'Excavation requirements - references', y);
+    y = sectionHeading(doc, 'References', y);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(90, 100, 112);
-    y = wrapText(doc, 'For detailed excavation requirements refer to the documents below.',
+    y = wrapText(doc, 'Documents cited in this report, with the version recorded in the source register.',
       MARGIN, y, CONTENT_W, 3.8);
     y += 2.5;
 

@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "build:single": "vite build --config vite.config.singlefile.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check-data": "node tools/check-data.mjs",
+    "prebuild": "npm run check-data",
+    "prebuild:single": "npm run check-data"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

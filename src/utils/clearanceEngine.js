@@ -8,13 +8,13 @@ import {
   rulesForPair, relationshipsFor, authorityForType, ruleAuthority,
 } from './authorityRules';
 import {
-  FEATURE_LABELS, FEATURE_TYPE, FEATURE_EXCAVATION, isFeatureKey,
+  FEATURE_LABELS, FEATURE_TYPE, isFeatureKey,
   featureClearance, featureRisk,
 } from './featureRules';
 import { buildSectionModel } from './sectionGeometry';
+import { matchSource, isSecondary, citeText } from './sources';
 
 const { clearances, labels, keyToType } = CLEARANCE_DATA;
-const excavation = { ...CLEARANCE_DATA.excavation, ...FEATURE_EXCAVATION };
 
 export function labelForKey(key) {
   return labels[key] ?? FEATURE_LABELS[key] ?? key;
@@ -35,7 +35,11 @@ export function lookupClearance(proposedKey, existingKey) {
     };
   }
   const isTbn = cell.h === 'TBN' || cell.v === 'TBN';
+  // Register entry for the cited document (version, reference type).
+  const register = matchSource(cell.source);
   return {
+    register,
+    refType: register?.reference_type ?? null,
     proposedKey,
     existingKey,
     h: cell.h,
@@ -82,8 +86,8 @@ export function riskForPair(proposedKey, existingKey, clearance) {
     factors.push('No published separation found for this pair — verify directly.');
   }
 
-  if (clearance?.confidence === 'medium') {
-    factors.push('Value is SOCC overview guidance (medium confidence) — no authority-specific figure published.');
+  if (isSecondary(clearance?.register)) {
+    factors.push(`Published value is general guidance from a secondary reference (${citeText(clearance.register)}), not the asset owner's own requirement.`);
   }
 
   return { level, factors };
@@ -98,29 +102,7 @@ export function worstLevel(levels) {
   );
 }
 
-// Excavation guide for a service type (electrical, gas, …).
-export function excavationForType(type) {
-  return excavation?.[type] ?? null;
-}
-
-// Every excavation source document across all service types, deduplicated by
-// URL with their section/page references merged. The report lists the complete
-// set so a designer always has the full reference pack.
-export function allExcavationDocs() {
-  const byDoc = new Map();
-  for (const guide of Object.values(excavation ?? {})) {
-    for (const d of guide.docs ?? []) {
-      const key = d.url || `${d.authority}|${d.title}`;
-      const hit = byDoc.get(key);
-      if (!hit) {
-        byDoc.set(key, { ...d, refs: d.ref ? [d.ref] : [] });
-      } else if (d.ref && !hit.refs.includes(d.ref)) {
-        hit.refs.push(d.ref);
-      }
-    }
-  }
-  return [...byDoc.values()].map((d) => ({ ...d, ref: d.refs.join('; ') }));
-}
+// Excavation guidance lives in excavationGuide.js (tagged, de-duplicated).
 
 // Nominal depth of cover (mm) for a service key, or null if none published.
 export function nominalDepthFor(key) {
@@ -170,6 +152,8 @@ export function assessPair(proposedKey, entry) {
       published: c,
       governing: { h: c.h, v: c.v, hBasis: 'calc', vBasis: 'calc', status: c.status },
       rules: [],
+      values: { owner: { h: c.h, v: c.v, hBasis: 'calc', vBasis: 'calc', present: true }, general: null },
+      secondaryOnly: false,
       risk: featureRisk(key, entry),
     };
   }
@@ -179,8 +163,30 @@ export function assessPair(proposedKey, entry) {
     ...r, displayAuthority: ruleAuthority(r, authority),
   }));
   const separation = rules.filter((r) => r.kind === 'separation');
-  const h = governAxis(published.h, separation, 'min_horizontal_mm');
-  const v = governAxis(published.v, separation, 'min_vertical_mm');
+  // Keep the two datasets apart: the asset owner's / authority requirement
+  // (owner-published figure and CSV authority rules) and general secondary
+  // guidance (the SOCC matrix). The stricter of the two governs.
+  const secondary = isSecondary(published.register);
+  const ownerH = governAxis(secondary ? null : published.h, separation, 'min_horizontal_mm');
+  const ownerV = governAxis(secondary ? null : published.v, separation, 'min_vertical_mm');
+  const values = {
+    owner: {
+      h: ownerH.value, v: ownerV.value, hBasis: ownerH.basis, vBasis: ownerV.basis,
+      present: ownerH.basis != null || ownerV.basis != null,
+    },
+    general: secondary ? {
+      h: published.h, v: published.v, register: published.register, source: published.source,
+    } : null,
+  };
+  // Governing: the stricter of the two; on a tie the owner requirement is cited.
+  const pick = (own, gen) => {
+    if (!secondary) return own;
+    if (isNum(own.value) && (!isNum(gen) || own.value >= gen)) return own;
+    if (isNum(gen) || gen === 'TBN') return { value: gen, basis: 'published' };
+    return own;
+  };
+  const h = pick(ownerH, published.h);
+  const v = pick(ownerV, published.v);
 
   const risk = riskForPair(proposedKey, key, published);
   for (const r of rules) {
@@ -208,15 +214,21 @@ export function assessPair(proposedKey, entry) {
     risk.factors.push('Connection into existing drainage: separation does not apply at the junction. Design the junction (pit or approved connection), keep the existing grade and bedding, and obtain council approval (s.138 Roads Act permit in the road reserve) — see CO-01.');
   }
 
-  if (h.basis && h.basis !== 'published') {
-    risk.factors.push(`Horizontal clearance governed by authority rule ${h.basis} (stricter than the published figure).`);
+  const pubName = secondary ? 'the general SOCC figure' : 'the published figure';
+  if (h.basis && h.basis !== 'published' && !(isNum(published.h) && h.value <= published.h)) {
+    risk.factors.push(`Horizontal clearance governed by authority rule ${h.basis} (${h.value} mm, stricter than ${pubName}${isNum(published.h) ? ` of ${published.h} mm` : ''}).`);
   }
-  if (v.basis && v.basis !== 'published') {
-    risk.factors.push(`Vertical clearance governed by authority rule ${v.basis} (stricter than the published figure).`);
+  if (v.basis && v.basis !== 'published' && !(isNum(published.v) && v.value <= published.v)) {
+    risk.factors.push(`Vertical clearance governed by authority rule ${v.basis} (${v.value} mm, stricter than ${pubName}${isNum(published.v) ? ` of ${published.v} mm` : ''}).`);
+  }
+  // Only secondary guidance behind the value: the owner must confirm it.
+  const secondaryOnly = secondary && !values.owner.present && published.status !== 'none';
+  if (secondaryOnly) {
+    risk.factors.push('No asset-owner requirement is recorded for this pair — the value is general guidance only. Confirm the owner-specific clearance before design sign-off.');
   }
 
   return {
-    key, entry, authority, relationships, published, rules, risk,
+    key, entry, authority, relationships, published, rules, risk, values, secondaryOnly,
     governing: entry.orientation === 'connection' ? {
       h: null, v: null, hBasis: null, vBasis: null, status: 'connection',
     } : {

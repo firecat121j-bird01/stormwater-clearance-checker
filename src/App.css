@@ -1492,3 +1492,42 @@ textarea:focus-visible {
 .orient-toggle--wrap { flex-wrap: wrap; }
 .orient-toggle--wrap .orient-btn { flex: 1 1 45%; }
 .skew-field { margin-top: 8px; }
+
+/* ---- Owner vs general (SOCC) datasets ---- */
+.basis-tag--secondary { background: #8a6d1f; }
+.basis {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.basis--owner { color: #0b6b5e; background: rgba(14,138,120,0.14); }
+.basis--secondary { color: #7a5a00; background: #fff1c7; }
+.basis--calc { color: var(--ink-soft); background: rgba(120,120,120,0.13); }
+.basis--none { color: #a3261b; background: #fde4e1; }
+.dataset-compare {
+  width: 100%; border-collapse: collapse; font-size: 0.74rem; margin: 2px 0 8px;
+}
+.dataset-compare th, .dataset-compare td {
+  text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line, #e4e4e4);
+}
+.dataset-compare th { font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; color: var(--ink-faint); }
+.dataset-compare .num { text-align: right; white-space: nowrap; }
+.dataset-compare--secondary td { color: var(--ink-soft); background: #fffaf0; }
+.dataset-compare--missing td { color: #a3261b; }
+.dataset-compare__ref td { font-size: 0.68rem; color: var(--ink-faint); padding-top: 0; }
+.dataset-compare tr:not(.dataset-compare__ref) td { border-bottom: none; }
+.src-secondary { color: #7a5a00; }
+.src-warn { color: #a3261b; font-style: italic; }
+
+/* ---- Excavation guide filters ---- */
+.exc-item__src { font-size: 0.7rem; color: var(--ink-faint); }
+.exc-owner { font-weight: 700; }
+.exc-flag { display: block; color: #a3261b; font-size: 0.7rem; font-style: italic; }
+.exc-other { margin-top: 14px; }
+.exc-other > summary {
+  cursor: pointer; font-family: var(--font-mono); font-size: 0.7rem;
+  text-transform: uppercase; color: var(--ink-soft);
+}
+.exc-dupes { font-size: 0.72rem; color: var(--ink-faint); margin: 4px 0 10px; }
+.ref-pack { font-size: 0.74rem; margin: 6px 0 0; padding-left: 18px; }
+.ref-pack li { margin: 2px 0; }

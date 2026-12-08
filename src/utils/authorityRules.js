@@ -14,41 +14,22 @@
 //   hold        relationship "unknown": stop until the asset is located.
 
 import rawCsv from '../../csvData/clearance_rules.csv?raw';
+import { parseCsv } from './csv';
+import { sourcesFor, strongestRefType } from './sources';
 
-// Minimal RFC 4180 CSV parser (quoted fields, doubled quotes, commas and
-// newlines inside quotes).
-export function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
-      } else field += ch;
-    } else if (ch === '"') inQuotes = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some((f) => f !== '')) rows.push(row);
-      row = [];
-    } else field += ch;
-  }
-  row.push(field);
-  if (row.some((f) => f !== '')) rows.push(row);
-  const [header, ...body] = rows;
-  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? '').trim()])));
-}
+export { parseCsv };
 
+const splitIds = (s) => (s ? s.split(';').map((x) => x.trim()).filter(Boolean) : []);
 const toMm = (s) => (s === '' || s == null ? null : Number(s));
 
 export const RULES = parseCsv(rawCsv).map((r) => ({
   ...r,
   min_horizontal_mm: toMm(r.min_horizontal_mm),
   min_vertical_mm: toMm(r.min_vertical_mm),
+  source_ids: splitIds(r.source_ids),
+  // Register entries for the cited documents (title, version, link, type).
+  sources: sourcesFor(splitIds(r.source_ids)),
+  refType: strongestRefType(sourcesFor(splitIds(r.source_ids))),
   kind:
     r.relationship === 'unknown' ? 'hold'
       : r.work_method !== 'any' ? 'method'
