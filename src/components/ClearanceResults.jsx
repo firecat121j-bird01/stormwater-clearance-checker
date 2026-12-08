@@ -20,6 +20,14 @@ import {
 } from '../utils/clearanceEngine';
 import { AUTHORITIES, RELATIONSHIPS, WORK_METHODS, labelFor } from '../data/dropdownOptions';
 import { citeText, versionText, refTypeLabel, isUnofficialUrl } from '../utils/sources';
+import { OWNERS, OWNER_BY_ID, ownerName } from '../data/assetOwners';
+
+// Authority filter values: the picked asset owner when there is one, else the
+// authority for the asset type (notes saved before owners were recorded).
+const AUTH_OPTIONS = [
+  ...OWNERS.map((o) => ({ value: o.id, label: o.name })),
+  ...AUTHORITIES.filter((a) => !OWNER_BY_ID[a.value]),
+];
 
 const fmt = (val) => {
   if (val === 'TBN') return 'TBN';
@@ -60,6 +68,7 @@ const FLAG_FILTERS = [
   { value: 'hold', label: 'Hold point' },
   { value: 'nodata', label: 'No published figure' },
   { value: 'secondary', label: 'General guidance only (SOCC)' },
+  { value: 'owner', label: 'Owner not verified' },
   { value: 'skew', label: 'Skewed crossing' },
   { value: 'connection', label: 'Connection (approval)' },
 ];
@@ -82,6 +91,7 @@ function flagsOf(p) {
   if (p.rules.some((r) => r.kind === 'hold')) f.push('hold');
   if (p.published.status === 'none') f.push('nodata');
   if (p.secondaryOnly) f.push('secondary');
+  if (p.ownerVerified === false) f.push('owner');
   if (p.relationships.includes('skew')) f.push('skew');
   if (p.relationships.includes('connection')) f.push('connection');
   return f;
@@ -113,8 +123,22 @@ function basisOf(p) {
   if (p.governing.status === 'connection') return { text: 'Junction', cls: 'calc' };
   if (p.published.status === 'none' && !p.values.owner.present) return { text: 'No data', cls: 'none' };
   if (p.secondaryOnly) return { text: 'SOCC only · secondary', cls: 'secondary' };
+  if (p.ownerVerified === false) return { text: 'Asset type · owner not verified', cls: 'secondary' };
   if (p.values.general) return { text: 'Owner rule (SOCC also shown)', cls: 'owner' };
   return { text: 'Asset owner', cls: 'owner' };
+}
+
+// Label for the owner / authority dataset row in the detail card.
+function ownerRowLabel(p) {
+  if (!p.owner) return 'Asset owner / authority';
+  if (p.ownerVerified === false) return `Asset-type requirement (not verified for ${p.owner.name})`;
+  const rules = [p.values.owner.hBasis, p.values.owner.vBasis]
+    .map((b) => p.rules.find((r) => r.id === b)).filter(Boolean);
+  const onlyOtherOwners = rules.length > 0 && rules.length === [p.values.owner.hBasis, p.values.owner.vBasis].filter(Boolean).length
+    && rules.every((r) => r.otherOwner);
+  return onlyOtherOwners
+    ? `Authority requirement (recorded for another owner, not ${p.owner.name})`
+    : `${p.owner.name} / authority`;
 }
 
 // Citation for whatever a governing value is based on: a rule ID (with the
@@ -147,7 +171,16 @@ function SourceList({ sources, clause, fallback }) {
   ));
 }
 
-function RuleCard({ rule }) {
+function OwnerTag({ p }) {
+  if (!p.owner) return null;
+  return (
+    <span className={`owner-tag ${p.ownerVerified === false ? 'owner-tag--unverified' : ''}`}>
+      {p.owner.name}{p.ownerVerified === false ? ' · not verified' : ''}
+    </span>
+  );
+}
+
+function RuleCard({ rule, owner }) {
   const clr = [
     rule.min_horizontal_mm != null ? `H ${rule.min_horizontal_mm} mm` : null,
     rule.min_vertical_mm != null ? `V ${rule.min_vertical_mm} mm` : null,
@@ -163,6 +196,12 @@ function RuleCard({ rule }) {
         <RiskBadge level={rule.base_risk} compact />
       </header>
       <p className="rule-card__req">{rule.requirement}</p>
+      {rule.otherOwner && owner && (
+        <p className="rule-card__owner-note">
+          Recorded for {labelFor(AUTH_OPTIONS, rule.authority)} assets; this asset&apos;s owner is {owner.name}.
+          Applied so the clearance is not reduced — confirm which requirement applies.
+        </p>
+      )}
       {rule.notes && <p className="rule-card__notes">{rule.notes}</p>}
       <p className="rule-card__source">
         <SourceList sources={rule.sources} clause={rule.clause} fallback={rule.cited_as} />
@@ -235,7 +274,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
       && (flagFilter.size === 0 || flagsOf(p).some((f) => flagFilter.has(f))));
 
   const rulesShown = (p) => p.rules.filter((r) =>
-    pass(authFilter, r.displayAuthority)
+    (pass(authFilter, r.displayAuthority) || authFilter.has(p.authority))
     && (r.kind !== 'method' || pass(methodFilter, r.work_method)));
 
   const filtersOn = authFilter.size + posFilter.size + methodFilter.size
@@ -279,6 +318,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         <h2>Results</h2>
         <p className="clearance-results__note">
           Proposed: <strong>{labelForKey(proposedKey)}</strong>
+          {group.proposed_authority ? <> — Authority: <strong>{ownerName(group.proposed_authority)}</strong></> : null}
         </p>
       </header>
 
@@ -321,7 +361,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
           <div className="filters">
             <ChipFilter label="Authority" selected={authFilter} onChange={setAuthFilter}
               counts={counts.auth}
-              options={AUTHORITIES.filter((a) => counts.auth[a.value])} />
+              options={AUTH_OPTIONS.filter((a) => counts.auth[a.value])} />
             <ChipFilter label="Position" selected={posFilter} onChange={setPosFilter}
               counts={counts.pos}
               options={POSITION_FILTERS.filter((o) => counts.pos[o.value])} />
@@ -363,7 +403,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
               <tbody>
                 {visiblePairs.map((p) => (
                   <tr key={p.index} className={p.governing.status === 'tbn' ? 'row--warn' : ''}>
-                    <td>{labelForKey(p.key)}</td>
+                    <td>{labelForKey(p.key)}{p.owner ? <><br /><OwnerTag p={p} /></> : null}</td>
                     <td>{relText(p)}</td>
                     {p.governing.status === 'connection' ? (
                       <td className="num strong" colSpan={2}>Junction — n/a</td>
@@ -426,7 +466,10 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
             return (
             <div key={p.index} className="pair-detail">
               <div className="pair-detail__head">
-                <h4>{labelForKey(proposedKey)} <span>near</span> {labelForKey(p.key)}</h4>
+                <h4>
+                  {labelForKey(proposedKey)} <span>near</span> {labelForKey(p.key)}
+                  {p.owner ? <> <span>—</span> <OwnerTag p={p} /></> : null}
+                </h4>
                 <RiskBadge level={p.risk.level} />
               </div>
               <div className="pair-detail__nums">
@@ -454,7 +497,9 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                   </thead>
                   <tbody>
                     <tr className={p.values.owner.present ? '' : 'dataset-compare--missing'}>
-                      <td>Asset owner / authority</td>
+                      <td>
+                        {ownerRowLabel(p)}
+                      </td>
                       {p.values.owner.present ? (<>
                         <td className="num">{fmt(p.values.owner.h)}</td>
                         <td className="num">{fmt(p.values.owner.v)}</td>
@@ -497,7 +542,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                   <summary className="pair-rules__title">
                     Authority rules ({shown.length}{hidden ? ` of ${p.rules.length}, ${hidden} hidden by filters` : ''})
                   </summary>
-                  {shown.map((r) => <RuleCard key={r.id} rule={r} />)}
+                  {shown.map((r) => <RuleCard key={r.id} rule={r} owner={p.owner} />)}
                 </details>
               )}
             </div>
@@ -557,7 +602,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
             );
           })()}
 
-          <ExcavationGuide proposedKey={proposedKey} existingKeys={existingKeys} />
+          <ExcavationGuide proposedKey={proposedKey} existing={group.existing ?? []} />
         </div>
       )}
 

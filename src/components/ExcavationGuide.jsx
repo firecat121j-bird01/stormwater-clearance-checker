@@ -56,14 +56,14 @@ function ItemTable({ items }) {
   );
 }
 
-export default function ExcavationGuide({ proposedKey, existingKeys }) {
+export default function ExcavationGuide({ proposedKey, existing }) {
   const [assetF, setAssetF] = useState(() => new Set());
   const [ownerF, setOwnerF] = useState(() => new Set());
   const [activityF, setActivityF] = useState(() => new Set());
 
-  const { relevant, other, missing } = useMemo(
-    () => excavationForSection(proposedKey, existingKeys),
-    [proposedKey, existingKeys],
+  const { relevant, other, missing, unverified } = useMemo(
+    () => excavationForSection(proposedKey, existing),
+    [proposedKey, existing],
   );
 
   const counts = useMemo(() => {
@@ -119,6 +119,15 @@ export default function ExcavationGuide({ proposedKey, existingKeys }) {
         </p>
       )}
 
+      {unverified.length > 0 && (
+        <p className="callout callout--warn">
+          No excavation requirements are recorded for{' '}
+          <strong>{[...new Set(unverified.map((u) => u.owner.name))].join(', ')}</strong>. The rows
+          below are other owners&apos; requirements for the same asset type, shown for reference —
+          confirm the owner&apos;s own requirements.
+        </p>
+      )}
+
       {shown.length > 0 && <ItemTable items={shown} />}
       {relevant.length > 0 && shown.length === 0 && (
         <p className="filters__none">No requirements match these filters.</p>
@@ -154,7 +163,7 @@ export default function ExcavationGuide({ proposedKey, existingKeys }) {
           </summary>
           <p className="exc-item__src">
             Requirements for the proposed service type, building and foundation guidance
-            (shown above only when a foundation is in the section), and rows hidden by filters.
+            (shown above only when a foundation is in the section), other owners' requirements, and rows hidden by filters.
           </p>
           <ItemTable items={[...hiddenByFilters, ...other]} />
         </details>

@@ -11,10 +11,15 @@
 // service (above / below / beside / location unknown); that selects the
 // matching authority rules. Trees and foundations are logged here too, with
 // the sizes their protection zones are calculated from.
+//
+// Every service also records its AUTHORITY / ASSET OWNER (Telstra, Optus,
+// NBN Co, ...). Owners marked "new candidate" have no verified requirements in
+// the dataset yet; they are recorded and flagged in the results.
 
 import { useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
+import { ownersFor } from '../data/assetOwners';
 
 const { taxonomy } = CLEARANCE_DATA;
 const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
@@ -72,6 +77,22 @@ function FeatureFields({ row, onChange }) {
   );
 }
 
+function OwnerField({ type, assetKey, value, onChange }) {
+  return (
+    <label className="form-field owner-field">
+      <span className="form-field__label">Authority / asset owner</span>
+      <select value={value ?? ''} disabled={!assetKey} onChange={(e) => onChange(e.target.value)} required>
+        <option value="" disabled>{assetKey ? 'Select an authority…' : 'Pick an asset first'}</option>
+        {ownersFor(type, assetKey).map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}{!o.verified && o.id !== 'unknown' && o.id !== 'other' && o.id !== 'private' ? ' (new candidate)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subLabel, autoFocus }) {
   const group = groups.find((g) => g.type === typeValue);
   return (
@@ -98,7 +119,7 @@ function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subL
   );
 }
 
-const emptyExisting = () => ({ type: '', key: '', orientation: 'parallel', position: 'unspecified' });
+const emptyExisting = () => ({ type: '', key: '', owner: '', orientation: 'parallel', position: 'unspecified' });
 
 // How a nearby service meets the proposed trench. Skewed crossings and
 // connections were added because parallel / perpendicular alone could not
@@ -118,6 +139,7 @@ const angleOk = (v) => {
 export default function AssetNoteForm({ onSave, onCancel, saving }) {
   const [propType, setPropType] = useState('');
   const [propKey, setPropKey] = useState('');
+  const [propOwner, setPropOwner] = useState('');
   const [rows, setRows] = useState([emptyExisting()]);
   const [note, setNote] = useState('');
 
@@ -130,17 +152,19 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
   const addRow = () => setRows((rs) => [...rs, emptyExisting()]);
   const removeRow = (i) => setRows((rs) => rs.filter((_, idx) => idx !== i));
 
-  const rowOk = (r) => r.key && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
-  const complete = propKey && rows.length && rows.every(rowOk);
+  const rowOk = (r) => r.key && r.owner && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
+  const complete = propKey && propOwner && rows.length && rows.every(rowOk);
 
   const handleSave = () =>
     onSave({
       proposed_type: propType,
       proposed_key: propKey,
+      proposed_authority: propOwner,
       note: note.trim() || null,
       existing: rows.map((r) => ({
         existing_type: r.type,
         existing_key: r.key,
+        existing_authority: r.owner,
         // Trees and footings are point features beside the trench.
         orientation: isFeatureKey(r.key) ? 'parallel' : r.orientation,
         ...(isFeatureKey(r.key) ? {} : { position: r.position }),
@@ -164,14 +188,20 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
             groups={taxonomy.proposed}
             typeValue={propType}
             subKey={propKey}
-            onType={(t) => { setPropType(t); setPropKey(''); }}
-            onSub={setPropKey}
+            onType={(t) => { setPropType(t); setPropKey(''); setPropOwner(''); }}
+            onSub={(k) => { setPropKey(k); setPropOwner(''); }}
             typeLabel="Service type"
             subLabel="Asset"
             autoFocus
           />
+          <OwnerField type={propType} assetKey={propKey} value={propOwner} onChange={setPropOwner} />
 
           <div className="note-form__section-label">Existing nearby services</div>
+          <p className="cross-hint">
+            Select the asset owner for each service. &quot;New candidate&quot; owners are recorded
+            for identification only: no owner-specific requirements are in the dataset yet, so
+            the asset-type values are used and flagged for confirmation.
+          </p>
           {rows.map((row, i) => (
             <div className="existing-service" key={i}>
               <div className="existing-service__head">
@@ -191,11 +221,13 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                 groups={EXISTING_GROUPS}
                 typeValue={row.type}
                 subKey={row.key}
-                onType={(t) => updateRow(i, { ...row, type: t, key: '' })}
-                onSub={(k) => updateRow(i, { ...row, key: k })}
+                onType={(t) => updateRow(i, { ...row, type: t, key: '', owner: '' })}
+                onSub={(k) => updateRow(i, { ...row, key: k, owner: '' })}
                 typeLabel="Service type"
                 subLabel="Asset"
               />
+              <OwnerField type={row.type} assetKey={row.key} value={row.owner}
+                onChange={(o) => updateRow(i, { ...row, owner: o })} />
 
               {isFeatureKey(row.key) && (
                 <FeatureFields row={row} onChange={(next) => updateRow(i, next)} />

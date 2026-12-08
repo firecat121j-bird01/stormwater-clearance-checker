@@ -13,6 +13,7 @@ import {
 } from './featureRules';
 import { buildSectionModel } from './sectionGeometry';
 import { matchSource, isSecondary, citeText } from './sources';
+import { ownerOf } from '../data/assetOwners';
 
 const { clearances, labels, keyToType } = CLEARANCE_DATA;
 
@@ -141,14 +142,18 @@ export function authorityForKey(key) {
 // ({ existing_key, orientation, position, tree, foundation }).
 export function assessPair(proposedKey, entry) {
   const key = entry.existing_key;
-  const authority = authorityForKey(key);
+  // Asset owner picked in the form (null for notes saved before owners existed).
+  // The authority filter groups by owner when one was picked.
+  const owner = ownerOf(entry.existing_authority);
+  const typeAuthority = authorityForKey(key);
+  const authority = owner?.id ?? typeAuthority;
   const relationships = [...relationshipsFor(entry)];
 
   if (isFeatureKey(key)) {
     const c = featureClearance(key, entry);
     return {
       // Trees and footings sit beside the trench; orientation does not apply.
-      key, entry, authority, relationships: ['beside'],
+      key, entry, authority, owner, ownerVerified: true, relationships: ['beside'],
       published: c,
       governing: { h: c.h, v: c.v, hBasis: 'calc', vBasis: 'calc', status: c.status },
       rules: [],
@@ -159,8 +164,13 @@ export function assessPair(proposedKey, entry) {
   }
 
   const published = lookupClearance(proposedKey, key);
+  const ruleOwner = owner?.rules ?? typeAuthority;
   const rules = rulesForPair(key, entry).map((r) => ({
-    ...r, displayAuthority: ruleAuthority(r, authority),
+    ...r,
+    displayAuthority: ruleAuthority(r, ruleOwner),
+    // Recorded for a different owner than the one picked (e.g. council rules
+    // on a Sydney Water stormwater main). Still applied: never lowers a value.
+    otherOwner: owner?.verified && r.authority !== 'any' && r.authority !== owner.rules,
   }));
   const separation = rules.filter((r) => r.kind === 'separation');
   // Keep the two datasets apart: the asset owner's / authority requirement
@@ -198,6 +208,13 @@ export function assessPair(proposedKey, entry) {
   if (rules.some((r) => r.kind === 'hold')) {
     risk.factors.push('Location is unknown — a hold point applies until the asset is potholed.');
   }
+  // Owner with no verified requirements in the dataset.
+  const ownerVerified = owner ? owner.verified : null;
+  if (owner && !owner.verified) {
+    risk.factors.push(owner.id === 'unknown'
+      ? 'Asset owner not confirmed — values are for this asset type. Confirm the owner (BYDA response) and their requirements before relying on them.'
+      : `No requirements are recorded for ${owner.name} — values shown are for this asset type from other owners and general guidance, not verified for ${owner.name}. Confirm with ${owner.name}.`);
+  }
   // Interaction types beyond parallel / perpendicular.
   if (entry.orientation === 'skew') {
     const deg = Number(entry.skew_angle_deg);
@@ -228,7 +245,7 @@ export function assessPair(proposedKey, entry) {
   }
 
   return {
-    key, entry, authority, relationships, published, rules, risk, values, secondaryOnly,
+    key, entry, authority, owner, ownerVerified, relationships, published, rules, risk, values, secondaryOnly,
     governing: entry.orientation === 'connection' ? {
       h: null, v: null, hBasis: null, vBasis: null, status: 'connection',
     } : {

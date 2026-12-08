@@ -81,6 +81,15 @@ larger pipes with less clearance than smaller ones). Use
   value is SOCC (secondary), results show the asset owner / authority value and the
   SOCC value side by side, the stricter governs, and pairs with only SOCC data are
   flagged "General guidance only".
+- **Authority / asset owner** is picked for the proposed service and every nearby
+  service (list in `src/data/assetOwners.js`: Telstra, Optus, NBN Co, AARNet,
+  Ausgrid, Endeavour Energy, Jemena, APA Group, Sydney Water, Hunter Water, council,
+  private, unknown, other). Owners with requirements in the dataset are "verified";
+  the others are new candidates for identification only. For those the asset-type
+  values are kept (never a lower figure) and the pair is flagged "Owner not
+  verified". The Authority filter groups by the picked owner, rules recorded for a
+  different owner are marked, and the excavation guide shows the picked owner's
+  rows (e.g. Telstra, not Optus) plus regulator rows.
 - **Authority rules** come from `csvData/clearance_rules.csv`, read at build time.
   Rules are matched by existing asset, interaction (crossing / parallel / above /
   below / unknown) and work method. Where a separation rule is stricter than the
@@ -125,6 +134,14 @@ larger pipes with less clearance than smaller ones). Use
 - `tools/check-data.mjs` data checker
 
 ## Notes
+
+- Supabase: the owner of the proposed service is saved in a new
+  `proposed_authority` column (nearby-service owners go inside the `existing` JSON
+  as `existing_authority`). Add the column before saving notes to a hosted database:
+
+  ```sql
+  alter table annotations add column if not exists proposed_authority text;
+  ```
 
 - The app uses Vite and React.
 - If you run into a blank screen, use inspect on web browser to verify

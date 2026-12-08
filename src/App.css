@@ -1531,3 +1531,10 @@ textarea:focus-visible {
 .exc-dupes { font-size: 0.72rem; color: var(--ink-faint); margin: 4px 0 10px; }
 .ref-pack { font-size: 0.74rem; margin: 6px 0 0; padding-left: 18px; }
 .ref-pack li { margin: 2px 0; }
+
+/* ---- Authority / asset owner ---- */
+.owner-field { margin-top: 2px; }
+.owner-field select { width: 100%; }
+.owner-tag { font-weight: 600; color: var(--ink-soft); }
+.owner-tag--unverified { color: #8a5a00; }
+.rule-card__owner-note { font-size: 0.7rem; color: #8a5a00; margin: 2px 0 0; }

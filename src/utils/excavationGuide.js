@@ -18,6 +18,7 @@
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_EXCAVATION, FEATURE_TYPE } from './featureRules';
 import { matchSource, SOURCE_BY_ID } from './sources';
+import { ownerOf, ownerIdForSource } from '../data/assetOwners';
 
 // ---- vocabularies --------------------------------------------------------
 
@@ -261,24 +262,47 @@ function buildItems() {
 
 export const { items: EXCAVATION_ITEMS, duplicates: EXCAVATION_DUPLICATES } = buildItems();
 
-// Items for one section. `relevant` protect an existing asset in the section
-// (building and foundation guidance only when a foundation is present);
+// Items for one section. `existing` is the section's existing entries (or
+// plain keys). `relevant` protect an existing asset in the section, from that
+// asset's owner when one was picked (a Telstra asset shows Telstra's rows, not
+// Optus's), plus regulator and standard rows that apply to any owner.
+// Building and foundation guidance only when a foundation is present.
 // `other` are the remaining items for the service types involved, kept as
 // optional references.
-export function excavationForSection(proposedKey, existingKeys) {
-  const groups = new Set(existingKeys.map(assetGroupForKey).filter(Boolean));
+export function excavationForSection(proposedKey, existing) {
+  const entries = (existing ?? []).map((e) => (typeof e === 'string' ? { existing_key: e } : e));
+  // asset group -> owner ids whose rows apply ('*' = any owner: none picked,
+  // or the picked owner has no verified requirements yet).
+  const owners = new Map();
+  const unverified = [];
+  for (const e of entries) {
+    const g = assetGroupForKey(e.existing_key);
+    if (!g) continue;
+    const o = ownerOf(e.existing_authority);
+    const set = owners.get(g) ?? new Set();
+    if (!o || !o.verified || g === 'tree' || g === 'foundation') set.add('*');
+    else set.add(o.id);
+    if (o && !o.verified && g !== 'tree' && g !== 'foundation') unverified.push({ group: g, owner: o });
+    owners.set(g, set);
+  }
+  const groups = new Set(owners.keys());
   const involved = new Set([...groups, assetGroupForKey(proposedKey)].filter(Boolean));
   const hasFoundation = groups.has('foundation');
+  const ownerFits = (it, g) => {
+    const set = owners.get(g);
+    const itemOwner = ownerIdForSource(it.source?.id);
+    return set && (!itemOwner || set.has('*') || set.has(itemOwner));
+  };
 
   const relevant = [];
   const other = [];
   for (const it of EXCAVATION_ITEMS) {
-    const protectsPresent = it.assets.some((a) => groups.has(a));
+    const protectsPresent = it.assets.some((a) => ownerFits(it, a));
     const buildingOnly = it.activity === 'building_foundation' && !it.assets.includes('foundation');
     if (protectsPresent && (!buildingOnly || hasFoundation)) relevant.push(it);
     else if (it.assets.some((a) => involved.has(a))) other.push(it);
   }
   // Existing assets with nothing recorded, so the gap is visible.
   const missing = [...groups].filter((g) => !relevant.some((it) => it.assets.includes(g)));
-  return { relevant, other, missing };
+  return { relevant, other, missing, unverified };
 }

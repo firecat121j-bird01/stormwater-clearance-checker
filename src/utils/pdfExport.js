@@ -12,6 +12,7 @@ import { jsPDF } from 'jspdf';
 import { labelForKey, assessSection } from './clearanceEngine';
 import { citeText, versionText, refTypeLabel, isUnofficialUrl } from './sources';
 import { excavationForSection, ASSET_GROUPS } from './excavationGuide';
+import { ownerName } from '../data/assetOwners';
 
 const PAGE_W = 210;
 const PAGE_H = 297;
@@ -244,6 +245,13 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     doc.setFontSize(10);
     doc.text(T(`Section ${si + 1}  -  Proposed: ${labelForKey(proposedKey)}`), MARGIN + 3, y + 5.4);
     y += 12;
+    if (annotation.proposed_authority) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(60, 70, 82);
+      doc.text(T(`Proposed asset owner / authority: ${ownerName(annotation.proposed_authority)}`), MARGIN, y);
+      y += 5;
+    }
 
     // 1. Section view — the main point
     const secImg = sectionImages?.[annotation.id];
@@ -285,7 +293,7 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     const rows = assessment.pairs.map((p) => {
       const c = p.published;
       return {
-        existing: labelForKey(p.key),
+        existing: `${labelForKey(p.key)}${p.owner ? ` / ${p.owner.name}${p.ownerVerified === false ? ' (not verified)' : ''}` : ''}`,
         orient: p.relationships
           .filter((r) => !(r === 'crossing' && p.relationships.includes('skew')))
           .map((r) => (r === 'skew' && p.entry?.skew_angle_deg ? `Skewed ${p.entry.skew_angle_deg} deg` : REL_LABELS[r] ?? r))
@@ -294,6 +302,7 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
         v: p.governing.status === 'connection' ? 'n/a' : fmtVal(p.governing.v) + ruleTag(p.governing.vBasis, p),
         conf: c.status === 'calc' ? 'Calculated'
           : p.secondaryOnly ? 'SOCC only'
+            : p.ownerVerified === false ? 'Owner unverif.'
             : p.values?.owner?.present ? 'Asset owner' : '-',
         risk: (p.risk.level || '').toUpperCase(),
         riskLevel: p.risk.level,
@@ -315,6 +324,9 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
         ruleLines.push(`${r.id} (${labelForKey(p.key)}, ${r.base_risk}): ${r.requirement}${cite}`);
       }
       // Owner requirement and general SOCC guidance, kept apart.
+      if (p.ownerVerified === false) {
+        ruleLines.push(`${labelForKey(p.key)} / ${p.owner.name}: no requirements recorded for this owner; values are for the asset type and must be confirmed with ${p.owner.name}.`);
+      }
       if (p.values?.general) {
         const o = p.values.owner;
         ruleLines.push(`${labelForKey(p.key)}: asset owner / authority H ${o.present ? fmtVal(o.h) : 'not recorded'}, V ${o.present ? fmtVal(o.v) : 'not recorded'}; general guidance (SOCC, secondary) H ${fmtVal(p.values.general.h)}, V ${fmtVal(p.values.general.v)}. The stricter governs.`);
@@ -344,7 +356,7 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     }
 
     // Excavation requirements for the existing assets in this section only.
-    const exc = excavationForSection(proposedKey, (annotation.existing ?? []).map((e) => e.existing_key));
+    const exc = excavationForSection(proposedKey, annotation.existing ?? []);
     if (exc.relevant.length || exc.missing.length) {
       y = sectionHeading(doc, 'Excavation requirements', y);
       doc.setFont('helvetica', 'normal');
@@ -355,6 +367,11 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
         y = wrapText(doc, `${it.owner} - ${it.process}: ${it.requirement || '-'}${it.clause ? ` (${it.clause})` : ''}${it.flag ? ` CHECK: ${it.flag}` : ''}`,
           MARGIN, y, CONTENT_W, 3.3);
         y += 0.6;
+      }
+      if (exc.unverified.length) {
+        doc.setTextColor(150, 90, 0);
+        y = wrapText(doc, `No excavation requirements recorded for ${[...new Set(exc.unverified.map((u) => u.owner.name))].join(', ')}; other owners' requirements are listed for reference.`, MARGIN, y, CONTENT_W, 3.3);
+        doc.setTextColor(60, 70, 82);
       }
       if (exc.missing.length) {
         doc.setTextColor(150, 90, 0);
