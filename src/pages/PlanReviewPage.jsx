@@ -136,6 +136,24 @@ export default function PlanReviewPage({ plan, onBack }) {
           ← Plans
         </button>
         <h2 className="review__title">{plan.name}</h2>
+        {/* Report download sits at the top, next to the plan name. */}
+        <div className="review__report">
+          <button
+            className="btn btn--primary btn--download"
+            onClick={handleDownloadReport}
+            disabled={!annotations.length || exporting}
+            title={annotations.length ? 'Download a PDF report of all sections' : 'Add a section first'}
+          >
+            {exporting ? 'Generating PDF…' : '⬇ Download report (PDF)'}
+          </button>
+          <p className="notes-col__hint">
+            {annotations.length
+              ? (annotations.length === 1
+                ? 'Includes the 1 section and its cross-section diagram.'
+                : `Includes all ${annotations.length} sections and their cross-section diagrams.`)
+              : 'Draw at least one section to enable the report.'}
+          </p>
+        </div>
       </header>
 
       {error && <div className="banner banner--error">{error}</div>}
@@ -173,25 +191,6 @@ export default function PlanReviewPage({ plan, onBack }) {
         </aside>
       </div>
 
-      {/* Report download sits at the very bottom, after the plan and results. */}
-      <footer className="review__footer">
-        <button
-          className="btn btn--primary btn--download"
-          onClick={handleDownloadReport}
-          disabled={!annotations.length || exporting}
-          title={annotations.length ? 'Download a PDF report of all sections' : 'Add a section first'}
-        >
-          {exporting ? 'Generating PDF…' : '⬇ Download report (PDF)'}
-        </button>
-        {!annotations.length ? (
-          <p className="notes-col__hint">Draw at least one section to enable the report.</p>
-        ) : (
-          <p className="notes-col__hint">
-            Report includes all {annotations.length} section{annotations.length === 1 ? '' : 's'}, with each
-            cross-section diagram that has been filled in.
-          </p>
-        )}
-      </footer>
 
       {/* Off-screen diagrams: one per section, so the PDF can embed them all. */}
       <div className="sv-export-pool" aria-hidden="true">
