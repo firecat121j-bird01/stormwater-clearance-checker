@@ -58,11 +58,23 @@ export default function HighlightLayer({
       {/* in-progress polygon */}
       {draftPoints && draftPoints.length > 0 && (
         <g className="hl-draft">
-          {draftPoints.length >= 2 && (
-            <polyline
-              className="hl-draft__line"
+          {draftPoints.length >= 3 && (
+            <polygon
+              className="hl-draft__fill"
               points={draftPoints.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
             />
+          )}
+          {draftPoints.length >= 2 && (
+            <>
+              <polyline
+                className="hl-draft__halo"
+                points={draftPoints.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
+              />
+              <polyline
+                className="hl-draft__line"
+                points={draftPoints.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
+              />
+            </>
           )}
           {cursor && draftPoints.length >= 1 && (
             <line
@@ -82,8 +94,16 @@ export default function HighlightLayer({
               y2={draftPoints[0].y * 100}
             />
           )}
+          {/* Corners: zero-length round-capped lines stay round and a fixed
+              screen size at any zoom (the SVG is stretched to the image). */}
           {draftPoints.map((p, i) => (
-            <circle key={i} className="hl-draft__dot" cx={p.x * 100} cy={p.y * 100} r="0.35" />
+            <line
+              key={i}
+              className={`hl-draft__dot ${i === 0 ? 'hl-draft__dot--first' : ''}`}
+              x1={p.x * 100} y1={p.y * 100} x2={p.x * 100} y2={p.y * 100}
+            >
+              {i === 0 && <title>First corner: click it to close the shape</title>}
+            </line>
           ))}
         </g>
       )}

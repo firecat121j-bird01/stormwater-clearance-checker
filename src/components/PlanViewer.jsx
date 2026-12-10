@@ -37,6 +37,37 @@ async function renderPdfPage(source, pageNum) {
   return { dataUrl: canvas.toDataURL('image/png'), pageCount: pdf.numPages };
 }
 
+// ---- polygon validity (fractions of the image) ----
+function polygonArea(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return Math.abs(a) / 2;
+}
+function segmentsCross(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}
+function selfIntersects(pts) {
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (Math.abs(i - j) <= 1 || (i === 0 && j === n - 1)) continue; // neighbours share a corner
+      if (segmentsCross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+/** Why a draft polygon can't be closed yet, or null when it can. */
+export function polygonProblem(pts) {
+  if (pts.length < 3) return `Place at least 3 corners (${pts.length} so far)`;
+  if (polygonArea(pts) < 1e-6) return 'The corners are in a line — spread them out';
+  if (selfIntersects(pts)) return 'The edges cross — undo the last point';
+  return null;
+}
+
 export default function PlanViewer({
   plan,
   annotations,
@@ -178,33 +209,73 @@ export default function PlanViewer({
     };
   }
 
+  const problem = polygonProblem(polyPoints);
+
   function finishPolygon() {
-    if (polyPoints.length >= 3) {
-      const clamped = polyPoints.map((p) => ({
-        x: Math.max(0, Math.min(p.x, 1)),
-        y: Math.max(0, Math.min(p.y, 1)),
-      }));
-      onHighlightDrawn(clamped, page);
-    }
+    if (problem) return; // keep drawing until the shape is valid
+    const clamped = polyPoints.map((p) => ({
+      x: Math.max(0, Math.min(p.x, 1)),
+      y: Math.max(0, Math.min(p.y, 1)),
+    }));
+    onHighlightDrawn(clamped, page);
     setPolyPoints([]);
     setCursor(null);
   }
 
+  function undoPoint() {
+    setPolyPoints((pts) => pts.slice(0, -1));
+  }
+
+  // Cancel discards the draft and leaves drawing mode.
   function cancelPolygon() {
     setPolyPoints([]);
     setCursor(null);
+    setMode('pan');
   }
+
+  // Leaving Highlight mode (toolbar Pan, or from outside) drops the draft.
+  useEffect(() => {
+    if (mode !== 'highlight') {
+      setPolyPoints([]);
+      setCursor(null);
+    }
+  }, [mode]);
+
+  // Keyboard: Enter finishes, Backspace / Ctrl+Z undoes, Esc cancels.
+  const keyRef = useRef();
+  keyRef.current = { mode, finishPolygon, undoPoint, cancelPolygon, count: polyPoints.length };
+  useEffect(() => {
+    function onKey(e) {
+      const k = keyRef.current;
+      if (k.mode !== 'highlight') return;
+      const t = e.target;
+      if (t.closest?.('input, textarea, select, [contenteditable="true"], .note-form, [role="dialog"]')) return;
+      if (e.key === 'Escape') { e.preventDefault(); k.cancelPolygon(); }
+      else if (e.key === 'Enter' && k.count > 0 && t.tagName !== 'BUTTON') { e.preventDefault(); k.finishPolygon(); }
+      else if ((e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) && k.count > 0) {
+        e.preventDefault(); k.undoPoint();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   function handlePointerDown(e) {
     if (e.button !== 0) return;
     if (mode === 'highlight' && imgSrc) {
       // Click adds a vertex. Clicking near the first point closes the shape.
       const { fx, fy } = toFraction(e.clientX, e.clientY);
+      // Snap distance in image fractions, scaled so it stays ~10 screen px at any zoom.
+      const rect = stageRef.current.getBoundingClientRect();
+      const snap = 10 / Math.max(rect.width, 1);
       if (polyPoints.length >= 3) {
         const first = polyPoints[0];
-        const near = Math.hypot(first.x - fx, first.y - fy) < 0.015;
+        const near = Math.hypot(first.x - fx, first.y - fy) < Math.max(snap, 0.004);
         if (near) { finishPolygon(); return; }
       }
+      // Ignore a repeat click on the same spot (the clicks of a double-click).
+      const last = polyPoints[polyPoints.length - 1];
+      if (last && Math.hypot(last.x - fx, last.y - fy) < snap / 2) return;
       setPolyPoints((pts) => [...pts, { x: fx, y: fy }]);
       return;
     }
@@ -234,7 +305,7 @@ export default function PlanViewer({
   function handleDoubleClick(e) {
     if (mode === 'highlight' && polyPoints.length >= 3) {
       e.preventDefault();
-      finishPolygon();
+      finishPolygon(); // does nothing until the shape is valid
     }
   }
 
@@ -265,6 +336,14 @@ export default function PlanViewer({
         pageCount={pageCount}
         onPageChange={setPage}
         extra={toolbarExtra}
+        drawing={{
+          count: polyPoints.length,
+          canFinish: !problem,
+          finishHint: problem,
+          onUndo: undoPoint,
+          onCancel: cancelPolygon,
+          onFinish: finishPolygon,
+        }}
       />
 
       <div className={`plan-viewer__body ${aside ? 'plan-viewer__body--aside' : ''}`}>
@@ -314,25 +393,24 @@ export default function PlanViewer({
         )}
       </div>
 
-      {mode === 'highlight' && polyPoints.length > 0 && (
-        <div className="poly-controls">
-          <span className="poly-controls__count">{polyPoints.length} point{polyPoints.length === 1 ? '' : 's'}</span>
-          <button
-            className="btn btn--primary btn--sm"
-            disabled={polyPoints.length < 3}
-            onClick={finishPolygon}
-          >
-            Finish shape
-          </button>
-          <button className="btn btn--ghost btn--sm" onClick={cancelPolygon}>Cancel</button>
-        </div>
+      {mode === 'highlight' ? (
+        <p className={`draw-status ${problem && polyPoints.length >= 3 ? 'draw-status--warn' : ''}`} role="status" aria-live="polite">
+          <strong>{polyPoints.length} point{polyPoints.length === 1 ? '' : 's'}</strong>
+          {polyPoints.length < 3 && <span>Click to add a corner</span>}
+          {polyPoints.length >= 3 && !problem && (
+            <>
+              <span>Click to add a corner</span>
+              <span>Finish shape to log</span>
+            </>
+          )}
+          {polyPoints.length >= 3 && problem && <span>{problem}</span>}
+          <span className="draw-status__keys">
+            Close: click the first point, double-click or Enter · Undo: Backspace · Cancel: Esc
+          </span>
+        </p>
+      ) : (
+        <p className="plan-hint">Drag to pan · scroll to zoom · switch to Highlight to mark an area.</p>
       )}
-
-      <p className="plan-hint">
-        {mode === 'highlight'
-          ? 'Click to place each corner of the area. Click the first point again, double-click, or press “Finish shape” to close it — then the note form opens.'
-          : 'Drag to pan · scroll to zoom · switch to Highlight to mark an area.'}
-      </p>
       </div>
       {aside}
       </div>

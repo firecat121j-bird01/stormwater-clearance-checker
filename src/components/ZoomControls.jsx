@@ -9,6 +9,7 @@ export default function ZoomControls({
   pageCount,
   onPageChange,
   extra, // optional controls shown at the right end
+  drawing, // { count, canFinish, finishHint, onUndo, onCancel, onFinish } while highlighting
 }) {
   return (
     <div className="zoom-controls">
@@ -65,6 +66,33 @@ export default function ZoomControls({
           ▭ Highlight
         </button>
       </div>
+      {mode === 'highlight' && drawing && (
+        <div className="zoom-controls__group zoom-controls__group--draw" role="group" aria-label="Drawing">
+          <button
+            className="zc-btn zc-btn--text"
+            onClick={drawing.onUndo}
+            disabled={drawing.count === 0}
+            title="Remove the last point (Backspace)"
+          >
+            ↶ Undo
+          </button>
+          <button
+            className="zc-btn zc-btn--text"
+            onClick={drawing.onCancel}
+            title="Discard this shape and go back to Pan (Esc)"
+          >
+            Cancel
+          </button>
+          <button
+            className="zc-btn zc-btn--text zc-btn--finish"
+            onClick={drawing.onFinish}
+            disabled={!drawing.canFinish}
+            title={drawing.canFinish ? 'Close the shape and log the section (Enter)' : drawing.finishHint}
+          >
+            Finish shape
+          </button>
+        </div>
+      )}
       {extra && <div className="zoom-controls__extra">{extra}</div>}
     </div>
   );
