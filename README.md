@@ -36,6 +36,30 @@ Follow this link to try it https://stormwater-cleareance-webapp.vercel.app
 
 4. Open the app in your browser at the URL shown by Vite.
 
+## Setting up a new Supabase database
+
+About 15 minutes; no coding.
+
+1. Go to https://supabase.com, sign up (free) and click **New project**. Pick a
+   name, set a database password (save it somewhere safe) and choose the
+   **Sydney** region. Wait 1–2 minutes while it is created.
+2. Open **SQL Editor** → **New query**, paste the whole of
+   `supabase/setup.sql`, and click **Run**. It creates the `plans` and
+   `annotations` tables, the `plans` file bucket and the access rules.
+3. Open **Project Settings** → **API** (or **Data API** / **API Keys**). Copy the
+   **Project URL** and the **anon public** key. Never use the `service_role`
+   (secret) key in the website.
+4. Give those two values to the website as `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_ANON_KEY`: in Vercel under Project → Settings → Environment
+   Variables (then redeploy), or in a `.env` file for a local build.
+5. Test: open the site, upload a plan, refresh the page. The plan should still be
+   listed.
+
+The anon key ends up inside the website, so anyone with the link can use the
+database through the site. The site has no log-in; keep the link within the team.
+Free projects pause after about a week without use: open the project in
+Supabase and click **Restore project** if uploads fail with "Failed to fetch".
+
 ## Build
 
 To create a production build:
