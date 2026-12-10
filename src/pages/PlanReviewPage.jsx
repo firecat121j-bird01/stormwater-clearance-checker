@@ -153,25 +153,6 @@ export default function PlanReviewPage({ plan, onBack }) {
           />
         </div>
 
-        {/* Report download: centred between the plan diagram and the results. */}
-        <div className="review__report">
-          <button
-            className="btn btn--primary btn--download"
-            onClick={handleDownloadReport}
-            disabled={!annotations.length || exporting}
-            title={annotations.length ? 'Download a PDF report of all sections' : 'Add a section first'}
-          >
-            {exporting ? 'Generating PDF…' : '⬇ Download report (PDF)'}
-          </button>
-          <p className="notes-col__hint">
-            {annotations.length
-              ? (annotations.length === 1
-                ? 'Includes the 1 section and its cross-section diagram.'
-                : `Includes all ${annotations.length} sections and their cross-section diagrams.`)
-              : 'Draw at least one section to enable the report.'}
-          </p>
-        </div>
-
         <aside className="review__side">
           <ClearanceResults
             group={selected}
@@ -188,6 +169,24 @@ export default function PlanReviewPage({ plan, onBack }) {
               onDelete={handleDelete}
               riskById={riskById}
             />
+            {/* Report download: directly under the Sections list. */}
+            <div className="review__report">
+              <button
+                className="btn btn--primary btn--download"
+                onClick={handleDownloadReport}
+                disabled={!annotations.length || exporting}
+                title={annotations.length ? 'Download a PDF report of all sections' : 'Add a section first'}
+              >
+                {exporting ? 'Generating PDF…' : '⬇ Download report (PDF)'}
+              </button>
+              <p className="notes-col__hint">
+                {annotations.length
+                  ? (annotations.length === 1
+                    ? 'Includes the 1 section and its cross-section diagram.'
+                    : `Includes all ${annotations.length} sections and their cross-section diagrams.`)
+                  : 'Draw at least one section to enable the report.'}
+              </p>
+            </div>
           </div>
         </aside>
       </div>
