@@ -1,0 +1,92 @@
+// Panel docked beside the plan: the sections logged on it (with a Start
+// highlight action), a short summary of the selected section's results, and
+// the report download, which stays disabled until a section is logged.
+// The full results (tabs, filters, section view) sit below the plan.
+
+import SavedNotesPanel from './SavedNotesPanel';
+import RiskBadge from './RiskBadge';
+import { labelForKey, assessSection } from '../utils/clearanceEngine';
+import { ownerName } from '../data/assetOwners';
+
+const fmt = (v) => (v === 'TBN' ? 'TBN' : v == null ? '—' : `${v} mm`);
+
+function ResultsSummary({ selected, sectionAssets, onShowFull }) {
+  if (!selected) {
+    return <p className="side-panel__muted">Select a section to view its requirements.</p>;
+  }
+  const { pairs, worst } = assessSection(selected, sectionAssets);
+  return (
+    <div className="side-results">
+      <div className="side-results__head">
+        <span>
+          <strong>{labelForKey(selected.proposed_key)}</strong>
+          {selected.proposed_authority && <> · {ownerName(selected.proposed_authority)}</>}
+        </span>
+        <RiskBadge level={worst} compact />
+      </div>
+      <ul className="side-results__list">
+        {pairs.map((p, i) => (
+          <li key={i}>
+            <span className="side-results__name">
+              {labelForKey(p.key)}
+              {p.owner && <em> · {p.owner.name}</em>}
+            </span>
+            <span className="side-results__vals">
+              {p.governing.status === 'connection'
+                ? 'Junction'
+                : <>H {fmt(p.governing.h)} · V {fmt(p.governing.v)}</>}
+              <RiskBadge level={p.risk.level} compact />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="link-btn side-results__more" onClick={onShowFull}>
+        Full results, excavation guide &amp; section view ↓
+      </button>
+    </div>
+  );
+}
+
+export default function PlanSidePanel({
+  annotations, selected, onSelect, onDelete, riskById, sectionAssets,
+  onStartHighlight, highlighting, onDownload, exporting, onShowFull,
+}) {
+  const canDownload = annotations.length > 0 && !exporting;
+  return (
+    <aside className="side-panel" aria-label="Sections and results">
+      <SavedNotesPanel
+        annotations={annotations}
+        selectedId={selected?.id}
+        onSelect={onSelect}
+        onDelete={onDelete}
+        riskById={riskById}
+        onStartHighlight={onStartHighlight}
+        highlighting={highlighting}
+      />
+
+      <div className="side-panel__section">
+        <h4 className="notes-panel__title">Clearance results</h4>
+        <ResultsSummary selected={selected} sectionAssets={sectionAssets} onShowFull={onShowFull} />
+      </div>
+
+      <div className="side-panel__report">
+        <button
+          type="button"
+          className="btn btn--primary btn--download"
+          onClick={onDownload}
+          disabled={!canDownload}
+          title={annotations.length ? 'Download a PDF report of all sections' : 'Log a section first'}
+        >
+          {exporting ? 'Generating PDF…' : '⬇ Download report'}
+        </button>
+        <p className="notes-col__hint">
+          {annotations.length
+            ? (annotations.length === 1
+              ? 'Includes the 1 section and its cross-section diagram.'
+              : `Includes all ${annotations.length} sections with cross-section diagrams.`)
+            : 'Available after logging a section.'}
+        </p>
+      </div>
+    </aside>
+  );
+}

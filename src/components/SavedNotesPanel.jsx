@@ -15,6 +15,8 @@ export default function SavedNotesPanel({
   onSelect,
   onDelete,
   riskById,
+  onStartHighlight, // optional: switches the plan to Highlight mode
+  highlighting, // true while Highlight mode is on
 }) {
   return (
     <div className="notes-panel">
@@ -22,10 +24,22 @@ export default function SavedNotesPanel({
         Sections <span>({annotations.length})</span>
       </h4>
       {annotations.length === 0 && (
-        <p className="notes-panel__empty">
-          Nothing logged on this plan yet. Draw a highlighted section to add the
-          first one.
-        </p>
+        <p className="notes-panel__empty">No interactions yet.</p>
+      )}
+      {onStartHighlight && (
+        highlighting ? (
+          <p className="notes-panel__drawing">
+            Click around the interaction area on the plan, then finish the shape.
+          </p>
+        ) : (
+          <button
+            type="button"
+            className={`btn ${annotations.length === 0 ? 'btn--ink' : 'btn--ghost'} notes-panel__start`}
+            onClick={onStartHighlight}
+          >
+            {annotations.length === 0 ? 'Start highlight' : '+ New highlight'}
+          </button>
+        )
       )}
       <ul>
         {annotations.map((a, i) => (

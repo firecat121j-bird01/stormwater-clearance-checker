@@ -8,6 +8,7 @@ export default function ZoomControls({
   page,
   pageCount,
   onPageChange,
+  extra, // optional controls shown at the right end
 }) {
   return (
     <div className="zoom-controls">
@@ -64,6 +65,7 @@ export default function ZoomControls({
           ▭ Highlight
         </button>
       </div>
+      {extra && <div className="zoom-controls__extra">{extra}</div>}
     </div>
   );
 }

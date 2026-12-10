@@ -46,6 +46,11 @@ export default function PlanViewer({
   pendingRect, // rect shown while the form is open
   riskById,
   onImageReady, // (dataUrlOrUrl) => void — for PDF export
+  mode: modeProp, // optional: controlled drawing mode ('pan' | 'highlight')
+  onModeChange, // optional: (mode) => void
+  aside, // optional: panel docked to the right of the plan
+  toolbarExtra, // optional: extra controls at the right end of the toolbar
+  layoutKey, // optional: changes when the space around the plan changes (refit)
 }) {
   const containerRef = useRef(null);
   const stageRef = useRef(null);
@@ -63,7 +68,10 @@ export default function PlanViewer({
   // offset change twice.
   const zoomRef = useRef(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [mode, setMode] = useState('pan');
+  // Drawing mode can be driven from outside (e.g. a "Start highlight" button).
+  const [modeState, setModeState] = useState('pan');
+  const mode = modeProp ?? modeState;
+  const setMode = (m) => (onModeChange ? onModeChange(m) : setModeState(m));
 
   const dragState = useRef(null); // pan drag
   const [polyPoints, setPolyPoints] = useState([]); // in-progress polygon (fractions)
@@ -122,6 +130,14 @@ export default function PlanViewer({
   useEffect(() => {
     fitToView();
   }, [fitToView]);
+
+  // Refit once the panel beside the plan opens or closes.
+  useEffect(() => {
+    if (layoutKey === undefined) return undefined;
+    const id = requestAnimationFrame(() => fitToView());
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutKey]);
 
   // ---- zoom helpers (anchored to a point in container coords) ----
   function zoomAt(factor, cx, cy) {
@@ -248,7 +264,11 @@ export default function PlanViewer({
         page={page}
         pageCount={pageCount}
         onPageChange={setPage}
+        extra={toolbarExtra}
       />
+
+      <div className={`plan-viewer__body ${aside ? 'plan-viewer__body--aside' : ''}`}>
+      <div className="plan-viewer__main">
 
       <div
         ref={containerRef}
@@ -313,6 +333,9 @@ export default function PlanViewer({
           ? 'Click to place each corner of the area. Click the first point again, double-click, or press “Finish shape” to close it — then the note form opens.'
           : 'Drag to pan · scroll to zoom · switch to Highlight to mark an area.'}
       </p>
+      </div>
+      {aside}
+      </div>
     </div>
   );
 }

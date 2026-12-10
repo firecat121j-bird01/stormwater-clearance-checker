@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PlanViewer from '../components/PlanViewer';
 import AssetNoteForm from '../components/AssetNoteForm';
 import ClearanceResults from '../components/ClearanceResults';
 import { SectionDiagram, seedAssets } from '../components/SectionView';
-import SavedNotesPanel from '../components/SavedNotesPanel';
+import PlanSidePanel from '../components/PlanSidePanel';
 import {
   listAnnotations,
   saveAnnotation,
@@ -23,6 +23,11 @@ export default function PlanReviewPage({ plan, onBack }) {
   // section switches and so every section can be drawn for the PDF.
   const [sectionAssets, setSectionAssets] = useState({});
   const [exporting, setExporting] = useState(false);
+  // Drawing mode lives here so the side panel's "Start highlight" can set it.
+  const [mode, setMode] = useState('pan');
+  // The side panel can be collapsed to give the drawing the full width.
+  const [panelOpen, setPanelOpen] = useState(true);
+  const fullResultsRef = useRef(null);
 
   useEffect(() => {
     listAnnotations(plan.id)
@@ -80,6 +85,7 @@ export default function PlanReviewPage({ plan, onBack }) {
       setAnnotations((list) => [...list, row]);
       setSelected(row);
       setPending(null);
+      setMode('pan'); // one highlight per "Start highlight"; the new section is selected
     } catch (e) {
       setError(`Could not save note: ${e.message ?? e}`);
     } finally {
@@ -150,47 +156,52 @@ export default function PlanReviewPage({ plan, onBack }) {
             onHighlightDrawn={(points, page) => setPending({ points, page })}
             riskById={riskById}
             onImageReady={setPlanImgSrc}
+            mode={mode}
+            onModeChange={setMode}
+            layoutKey={panelOpen}
+            toolbarExtra={(
+              <button
+                type="button"
+                className="zc-btn zc-btn--text panel-toggle"
+                onClick={() => setPanelOpen((o) => !o)}
+                aria-expanded={panelOpen}
+                title={panelOpen ? 'Hide the sections panel for a full-width drawing' : 'Show the sections panel'}
+              >
+                {panelOpen ? 'Hide panel ⟩' : `⟨ Sections (${annotations.length})`}
+              </button>
+            )}
+            aside={panelOpen ? (
+              <PlanSidePanel
+                annotations={annotations}
+                selected={selected}
+                onSelect={setSelected}
+                onDelete={handleDelete}
+                riskById={riskById}
+                sectionAssets={selected ? sectionAssets[selected.id] : undefined}
+                onStartHighlight={() => setMode('highlight')}
+                highlighting={mode === 'highlight'}
+                onDownload={handleDownloadReport}
+                exporting={exporting}
+                onShowFull={() => fullResultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              />
+            ) : null}
           />
         </div>
 
-        <aside className="review__side">
-          <ClearanceResults
-            group={selected}
-            sectionAssets={selected ? sectionAssets[selected.id] : undefined}
-            onSectionAssetsChange={(next) =>
-              selected && setSectionAssets((prev) => ({ ...prev, [selected.id]: next }))
-            }
-          />
-          <div className="notes-col">
-            <SavedNotesPanel
-              annotations={annotations}
-              selectedId={selected?.id}
-              onSelect={setSelected}
-              onDelete={handleDelete}
-              riskById={riskById}
+        {/* Full results for the selected section: tables, filters, excavation
+            guide and section view need the full width. */}
+        {selected && (
+          <div className="review__results" ref={fullResultsRef}>
+            <ClearanceResults
+              group={selected}
+              sectionAssets={sectionAssets[selected.id]}
+              onSectionAssetsChange={(next) =>
+                setSectionAssets((prev) => ({ ...prev, [selected.id]: next }))
+              }
             />
-            {/* Report download: directly under the Sections list. */}
-            <div className="review__report">
-              <button
-                className="btn btn--primary btn--download"
-                onClick={handleDownloadReport}
-                disabled={!annotations.length || exporting}
-                title={annotations.length ? 'Download a PDF report of all sections' : 'Add a section first'}
-              >
-                {exporting ? 'Generating PDF…' : '⬇ Download report (PDF)'}
-              </button>
-              <p className="notes-col__hint">
-                {annotations.length
-                  ? (annotations.length === 1
-                    ? 'Includes the 1 section and its cross-section diagram.'
-                    : `Includes all ${annotations.length} sections and their cross-section diagrams.`)
-                  : 'Draw at least one section to enable the report.'}
-              </p>
-            </div>
           </div>
-        </aside>
+        )}
       </div>
-
 
       {/* Off-screen diagrams: one per section, so the PDF can embed them all. */}
       <div className="sv-export-pool" aria-hidden="true">
