@@ -136,7 +136,24 @@ export default function PlanReviewPage({ plan, onBack }) {
           ← Plans
         </button>
         <h2 className="review__title">{plan.name}</h2>
-        {/* Report download sits at the top, next to the plan name. */}
+      </header>
+
+      {error && <div className="banner banner--error">{error}</div>}
+
+      <div className="review__layout">
+        <div className="review__viewer">
+          <PlanViewer
+            plan={plan}
+            annotations={annotations}
+            selectedId={selected?.id}
+            onSelectAnnotation={setSelected}
+            onHighlightDrawn={(points, page) => setPending({ points, page })}
+            riskById={riskById}
+            onImageReady={setPlanImgSrc}
+          />
+        </div>
+
+        {/* Report download: centred between the plan diagram and the results. */}
         <div className="review__report">
           <button
             className="btn btn--primary btn--download"
@@ -153,22 +170,6 @@ export default function PlanReviewPage({ plan, onBack }) {
                 : `Includes all ${annotations.length} sections and their cross-section diagrams.`)
               : 'Draw at least one section to enable the report.'}
           </p>
-        </div>
-      </header>
-
-      {error && <div className="banner banner--error">{error}</div>}
-
-      <div className="review__layout">
-        <div className="review__viewer">
-          <PlanViewer
-            plan={plan}
-            annotations={annotations}
-            selectedId={selected?.id}
-            onSelectAnnotation={setSelected}
-            onHighlightDrawn={(points, page) => setPending({ points, page })}
-            riskById={riskById}
-            onImageReady={setPlanImgSrc}
-          />
         </div>
 
         <aside className="review__side">

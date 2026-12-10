@@ -1539,16 +1539,13 @@ textarea:focus-visible {
 .owner-tag--unverified { color: #8a5a00; }
 .rule-card__owner-note { font-size: 0.7rem; color: #8a5a00; margin: 2px 0 0; }
 
-/* ---- Report download in the top bar of the review page ---- */
-.review__bar .review__title { flex: 1; min-width: 0; }
-.review__report { display: grid; justify-items: end; gap: 3px; margin-left: auto; }
-.review__report .btn--download { width: auto; min-width: 230px; }
-.review__report .notes-col__hint { text-align: right; }
-@media (max-width: 700px) {
-  .review__bar { flex-wrap: wrap; }
-  .review__report { width: 100%; justify-items: stretch; }
+/* ---- Report download: centred under the plan, above the results ---- */
+.review__report { display: grid; justify-items: center; gap: 4px; }
+.review__report .btn--download { width: auto; min-width: 280px; }
+.review__report .notes-col__hint { text-align: center; }
+@media (max-width: 560px) {
+  .review__report { justify-items: stretch; }
   .review__report .btn--download { width: 100%; }
-  .review__report .notes-col__hint { text-align: center; }
 }
 
 /* ---- Plan list: search, sort, Open / More ---- */
