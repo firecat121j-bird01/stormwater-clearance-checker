@@ -2,8 +2,13 @@
 
 A tool that allows stormwater engineers to upload Before You Dig Australia (BYDA) plans as a PDF/PNG/JPEG, highlight an existing underground asset that interacts with a proposed stormwater asset on the plan, and capture work details to check clearance rules and risk.
 
-## Live Demo
-Follow this link to try it https://stormwater-cleareance-webapp.vercel.app
+## Live site
+https://stormwater-clearance-checker.vercel.app
+
+Deployed on Vercel from the `main` branch of this repository: every push to
+`main` redeploys the site automatically. The Supabase URL and publishable key
+are set as Vercel environment variables (`VITE_SUPABASE_URL`,
+`VITE_SUPABASE_ANON_KEY`), not stored in the repository.
 
 ## Prerequisites
 
