@@ -40,6 +40,14 @@ create table if not exists public.annotations (
 );
 create index if not exists annotations_plan_id_idx on public.annotations (plan_id);
 
+-- ---- table access for the website ------------------------------------------
+-- Newer Supabase projects do not give the website (the anon / authenticated
+-- roles) access to tables created here automatically. Without these grants
+-- uploads fail with "permission denied for table plans".
+grant usage on schema public to anon, authenticated;
+grant select, insert, delete on public.plans to anon, authenticated;
+grant select, insert, delete on public.annotations to anon, authenticated;
+
 -- ---- row level security (open to anyone with the link, see ACCESS above) -----
 alter table public.plans enable row level security;
 alter table public.annotations enable row level security;
