@@ -1,13 +1,41 @@
 import { useRef, useState } from 'react';
-import { uploadPlan } from '../services/plansService';
+import { uploadPlan, DuplicatePlanError } from '../services/plansService';
 
 const ACCEPTED = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 
-export default function UploadPlan({ onUploaded }) {
+// Pop-up shown when a file with the same name has been uploaded before.
+function DuplicateDialog({ existing, onOpen, onClose }) {
+  return (
+    <div className="dialog-backdrop" onClick={onClose}>
+      <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dup-title"
+        onClick={(e) => e.stopPropagation()}>
+        <h3 id="dup-title">This plan is already uploaded</h3>
+        <p>
+          You have a previous plan with the same name:
+          <br /><strong>{existing.name}</strong>
+          <span className="dialog__meta"> · uploaded {new Date(existing.created_at).toLocaleString()}</span>
+        </p>
+        <p className="dialog__hint">
+          Open the existing plan to keep working on its sections. If this is a different
+          plan, rename the file before uploading it.
+        </p>
+        <div className="dialog__actions">
+          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn--primary" autoFocus onClick={() => onOpen(existing)}>
+            Open existing plan
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function UploadPlan({ onUploaded, onOpenExisting }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState(null);
+  const [duplicate, setDuplicate] = useState(null);
 
   async function handleFile(file) {
     if (!file) return;
@@ -25,7 +53,8 @@ export default function UploadPlan({ onUploaded }) {
       onUploaded(plan);
       
     } catch (e) {
-      setError(`Upload failed: ${e.message ?? e}`);
+      if (e instanceof DuplicatePlanError) setDuplicate(e.existing);
+      else setError(`Upload failed: ${e.message ?? e}`);
 
     } finally {
       setBusy(false);
@@ -60,7 +89,10 @@ export default function UploadPlan({ onUploaded }) {
         type="file"
         accept={ACCEPTED.join(',')}
         hidden
-        onChange={(e) => handleFile(e.target.files?.[0])}
+        onChange={(e) => {
+          handleFile(e.target.files?.[0]);
+          e.target.value = ''; // so picking the same file again still fires
+        }}
       />
       <div className="upload-zone__glyph" aria-hidden="true">
         ⌖
@@ -72,6 +104,16 @@ export default function UploadPlan({ onUploaded }) {
         Drop a BYDA / design plan here, or click to browse. PDF, PNG, JPG.
       </p>
       {error && <p className="upload-zone__error">{error}</p>}
+      {duplicate && (
+        // Clicks inside the pop-up must not re-open the file picker.
+        <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <DuplicateDialog
+            existing={duplicate}
+            onClose={() => setDuplicate(null)}
+            onOpen={(plan) => { setDuplicate(null); onOpenExisting?.(plan); }}
+          />
+        </div>
+      )}
     </div>
   );
 }

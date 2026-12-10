@@ -1545,3 +1545,65 @@ textarea:focus-visible {
   display: grid; justify-items: center; gap: 8px;
 }
 .review__footer .btn--download { width: auto; min-width: 280px; }
+
+/* ---- Plan list: search, sort, Open / More ---- */
+.plan-list h2 { display: flex; align-items: center; gap: 8px; }
+.plan-list__count {
+  font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
+  padding: 1px 7px; border-radius: 999px; background: var(--ink); color: #fff;
+}
+.plan-list__tools {
+  display: flex; gap: 8px; margin-bottom: 10px;
+  padding: 6px; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.plan-list__search {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font: inherit; font-size: 0.9rem; padding: 6px 8px; color: var(--ink);
+}
+.plan-list__tools:focus-within { border-color: var(--accent); }
+.plan-list__sort { white-space: nowrap; }
+.plan-list__empty { color: var(--ink-faint); font-size: 0.85rem; }
+.plan-row {
+  background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.plan-row--new { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft, rgba(68,156,212,0.2)); }
+.plan-row__main { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.plan-row__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.plan-row__text .plan-list__name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.plan-row__meta { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-faint); }
+.plan-row__open { padding-left: 22px; padding-right: 22px; }
+.plan-row__details {
+  border-top: 1px dashed var(--line); padding: 10px 12px 12px 56px;
+  display: grid; gap: 10px; font-size: 0.8rem;
+}
+.plan-row__details dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; }
+.plan-row__details dt { color: var(--ink-faint); font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; padding-top: 2px; }
+.plan-row__details dd { margin: 0; }
+.plan-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plan-row__actions a.btn { text-decoration: none; }
+.plan-row__warn { color: #a3261b; font-weight: 600; }
+.plan-row__delete { color: #a3261b; }
+.btn--danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+.btn--danger:hover { background: #a3261b; }
+.plan-list__more { width: 100%; margin-top: 8px; justify-content: center; }
+@media (max-width: 560px) {
+  .plan-row__details { padding-left: 12px; }
+  .plan-row__main { flex-wrap: wrap; }
+}
+
+/* ---- Generic pop-up dialog ---- */
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(20, 30, 50, 0.45);
+  display: grid; place-items: center; padding: 16px; cursor: default;
+}
+.dialog {
+  width: min(440px, 100%); background: var(--sheet); border-radius: 10px;
+  padding: 20px 22px; box-shadow: 0 18px 50px rgba(0,0,0,0.25); text-align: left;
+}
+.dialog h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--ink); }
+.dialog p { margin: 0 0 10px; font-size: 0.88rem; color: var(--ink-soft); line-height: 1.45; }
+.dialog__meta { color: var(--ink-faint); font-size: 0.8rem; }
+.dialog__hint { font-size: 0.8rem !important; }
+.dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import UploadPlan from '../components/UploadPlan';
-import { listPlans } from '../services/plansService';
+import PlanList from '../components/PlanList';
+import { listPlans, deletePlan } from '../services/plansService';
 import Robert_bird_logo from '../assets/Robert_bird_logo.png';
 
 const STEPS = [
@@ -14,9 +15,10 @@ const STEPS = [
 export default function HomePage({ onOpenPlan }) {
   const [plans, setPlans] = useState([]);
   const [error, setError] = useState(null);
+  const [newId, setNewId] = useState(null);
 
   useEffect(() => {
-    listPlans().then(setPlans).catch((e) => setError(e.message ?? String(e)));
+    listPlans().then(setPlans).catch((e) => setError(`Could not load plans: ${e.message ?? e}`));
   }, []);
 
   return (
@@ -37,32 +39,29 @@ export default function HomePage({ onOpenPlan }) {
 
       <UploadPlan
         onUploaded={(plan) => {
+          // Add it to the list and let the user open it with the Open button.
           setPlans((p) => [plan, ...p]);
-          onOpenPlan(plan);
+          setNewId(plan.id);
         }}
+        onOpenExisting={onOpenPlan}
       />
 
-      {error && <p className="home__error">Could not load plans: {error}</p>}
+      {error && <p className="home__error">{error}</p>}
 
       {plans.length > 0 && (
-        <section className="plan-list">
-          <h2>Your plans</h2>
-          <ul>
-            {plans.map((p) => (
-              <li key={p.id}>
-                <button className="plan-list__item" onClick={() => onOpenPlan(p)}>
-                  <span className="plan-list__glyph">
-                    {p.file_type === 'application/pdf' ? 'PDF' : 'IMG'}
-                  </span>
-                  <span className="plan-list__name">{p.name}</span>
-                  <span className="plan-list__date">
-                    {new Date(p.created_at).toLocaleDateString()}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PlanList
+          plans={plans}
+          highlightId={newId}
+          onOpen={onOpenPlan}
+          onDelete={async (plan) => {
+            try {
+              await deletePlan(plan);
+              setPlans((list) => list.filter((x) => x.id !== plan.id));
+            } catch (e) {
+              setError(`Could not delete ${plan.name}: ${e.message ?? e}`);
+            }
+          }}
+        />
       )}
 
       <section className="home__steps">

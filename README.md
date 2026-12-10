@@ -135,6 +135,18 @@ larger pipes with less clearance than smaller ones). Use
 
 ## Notes
 
+- Plans: uploading a file whose name matches an existing plan (case-insensitive)
+  is refused with a pop-up that offers to open the existing plan. The check runs
+  in the app before the file is stored. To also enforce it in Supabase, delete any
+  existing duplicates (Your plans → More → Delete plan) and then run:
+
+  ```sql
+  create unique index if not exists plans_name_unique on plans (lower(name));
+  ```
+
+  Deleting a plan removes its highlight notes and its file in the `plans` bucket;
+  the Supabase policies must allow delete on `plans`, `annotations` and storage.
+
 - Supabase: the owner of the proposed service is saved in a new
   `proposed_authority` column (nearby-service owners go inside the `existing` JSON
   as `existing_authority`). Add the column before saving notes to a hosted database:
