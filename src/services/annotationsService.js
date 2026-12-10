@@ -16,11 +16,22 @@ export async function saveAnnotation(annotation) {
     demoAnnotations.push(row);
     return row;
   }
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('annotations')
     .insert(annotation)
     .select()
     .single();
+  // Databases set up before owners were recorded have no proposed_authority
+  // column. Save the section anyway (nearby-service owners are inside the
+  // `existing` JSON and still saved) and keep the proposed owner for this visit.
+  if (error && /proposed_authority/.test(error.message ?? '')) {
+    const { proposed_authority, ...rest } = annotation;
+    ({ data, error } = await supabase.from('annotations').insert(rest).select().single());
+    if (!error) {
+      console.warn('Database has no proposed_authority column; run supabase/setup.sql to store it.');
+      data = { ...data, proposed_authority };
+    }
+  }
   if (error) throw error;
   return data;
 }
