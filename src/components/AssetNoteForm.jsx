@@ -16,7 +16,7 @@
 // NBN Co, ...). Owners marked "new candidate" have no verified requirements in
 // the dataset yet; they are recorded and flagged in the results.
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
 import { ownersFor } from '../data/assetOwners';
@@ -119,7 +119,7 @@ function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subL
   );
 }
 
-const emptyExisting = () => ({ type: '', key: '', owner: '', orientation: 'parallel', position: 'unspecified' });
+const emptyExisting = (quickLookup = false) => ({ type: '', key: '', owner: '', orientation: quickLookup ? '' : 'parallel', position: 'unspecified' });
 
 // How a nearby service meets the proposed trench. Skewed crossings and
 // connections were added because parallel / perpendicular alone could not
@@ -136,20 +136,22 @@ const angleOk = (v) => {
   return Number.isFinite(n) && n > 0 && n < 90;
 };
 
-export default function AssetNoteForm({ onSave, onCancel, saving }) {
+export default function AssetNoteForm({ onSave, onCancel, saving, quickLookup = false }) {
+  const Group = quickLookup ? 'div' : Fragment;
+  const groupProps = quickLookup ? { className: 'quick-lookup__group' } : {};
   const [propType, setPropType] = useState('');
   const [propKey, setPropKey] = useState('');
   const [propOwner, setPropOwner] = useState('');
-  const [rows, setRows] = useState([emptyExisting()]);
+  const [rows, setRows] = useState(() => [emptyExisting(quickLookup)]);
   const [note, setNote] = useState('');
 
   const updateRow = (i, next) => {
     // A connection only makes sense into existing drainage.
     const fixed = next.orientation === 'connection' && next.key !== 'stormwater'
-      ? { ...next, orientation: 'parallel' } : next;
+      ? { ...next, orientation: quickLookup ? '' : 'parallel' } : next;
     setRows((rs) => rs.map((r, idx) => (idx === i ? fixed : r)));
   };
-  const addRow = () => setRows((rs) => [...rs, emptyExisting()]);
+  const addRow = () => setRows((rs) => [...rs, emptyExisting(quickLookup)]);
   const removeRow = (i) => setRows((rs) => rs.filter((_, idx) => idx !== i));
 
   const rowOk = (r) => r.key && r.owner && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
@@ -175,14 +177,15 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
     });
 
   return (
-    <div className="note-form-backdrop" onClick={onCancel}>
-      <div className="note-form" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Asset note">
+    <div className={quickLookup ? "quick-lookup__form" : "note-form-backdrop"} onClick={quickLookup ? undefined : onCancel}>
+      <div className={`note-form${quickLookup ? " note-form--inline" : ""}`} onClick={(e) => e.stopPropagation()} role={quickLookup ? "region" : "dialog"} aria-label={quickLookup ? "Quick clearance lookup form" : "Asset note"}>
         <div className="note-form__head">
-          <h3>Log the interaction</h3>
-          <p>What are you installing, and what existing services are nearby?</p>
+          <h3>{quickLookup ? 'Select assets' : 'Log the interaction'}</h3>
+          <p>{quickLookup ? 'Choose the proposed and existing utility assets and their interaction. No drawing or account is required.' : 'What are you installing, and what existing services are nearby?'}</p>
         </div>
 
         <div className="note-form__body">
+          <Group {...groupProps}>
           <div className="note-form__section-label">Proposed service (being installed)</div>
           <TypeSubtype
             groups={taxonomy.proposed}
@@ -196,6 +199,8 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
           />
           <OwnerField type={propType} assetKey={propKey} value={propOwner} onChange={setPropOwner} />
 
+          </Group>
+          <Group {...groupProps}>
           <div className="note-form__section-label">Existing nearby services</div>
           <p className="cross-hint">
             Select the asset owner for each service. &quot;New candidate&quot; owners are recorded
@@ -218,7 +223,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                 )}
               </div>
               <TypeSubtype
-                groups={EXISTING_GROUPS}
+                groups={quickLookup ? taxonomy.existing : EXISTING_GROUPS}
                 typeValue={row.type}
                 subKey={row.key}
                 onType={(t) => updateRow(i, { ...row, type: t, key: '', owner: '' })}
@@ -238,12 +243,13 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
               <div className="orient-row">
                 <span className="form-field__label">Interaction with the proposed trench</span>
                 <div className="orient-toggle orient-toggle--wrap">
-                  {ORIENTATIONS.filter((o) => !o.onlyFor || o.onlyFor === row.key).map((o) => (
+                  {(quickLookup ? [...ORIENTATIONS, { value: 'unknown', label: 'Other / unknown — review required' }] : ORIENTATIONS).filter((o) => !o.onlyFor || o.onlyFor === row.key).map((o) => (
                     <button
                       key={o.value}
                       type="button"
                       className={`orient-btn ${row.orientation === o.value ? 'on' : ''}`}
                       onClick={() => updateRow(i, { ...row, orientation: o.value })}
+                      aria-pressed={row.orientation === o.value}
                     >
                       {o.label}
                     </button>
@@ -266,8 +272,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
 
               {isCrossing(row.orientation) && (
                 <p className="cross-hint">
-                  ✛ Crossing service — set its depth and diameter in the Section view tab
-                  after saving.
+                  {quickLookup ? 'Crossing service — verify depth, diameter and actual geometry through a plan-based assessment.' : '✛ Crossing service — set its depth and diameter in the Section view tab after saving.'}
                 </p>
               )}
 
@@ -296,8 +301,9 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
           <button type="button" className="btn btn--add" onClick={addRow}>
             + Add another nearby service
           </button>
+          </Group>
 
-          <label className="form-field">
+          {!quickLookup && <label className="form-field">
             <span className="form-field__label">Note (optional)</span>
             <textarea
               rows={2}
@@ -305,7 +311,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. BYDA plan ref DWG-102, offset scaled ~450mm"
             />
-          </label>
+          </label>}
         </div>
 
         <div className="note-form__actions">
@@ -316,7 +322,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
             disabled={!complete || saving}
             onClick={handleSave}
           >
-            {saving ? 'Saving…' : 'Save & check clearances'}
+            {saving ? 'Saving…' : quickLookup ? 'Check requirements' : 'Save & check clearances'}
           </button>
         </div>
       </div>

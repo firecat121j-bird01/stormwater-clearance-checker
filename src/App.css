@@ -1662,3 +1662,23 @@ textarea:focus-visible {
 .draw-status__keys { margin-left: auto; font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-faint); }
 .draw-status--warn { background: #fff4e0; border-top-color: #d9822b; }
 .draw-status--warn > span:not(.draw-status__keys) { color: #9a4f00; font-weight: 600; }
+
+/* Quick lookup: a second entry point, using the existing RBG visual system. */
+.workflow-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 24px 0; }
+.workflow-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; background: var(--sheet); border: 1px solid var(--line-strong); border-radius: 8px; }
+.workflow-choice--quick { background: var(--accent-soft); border-color: var(--accent); }
+.workflow-choice h2 { font-size: 1.25rem; }
+.workflow-choice p { margin: 0; color: var(--ink-soft); }
+.workflow-choice__action { align-self: flex-end; margin-top: auto; text-decoration: none; text-align: center; }
+#plan-upload { scroll-margin-top: 16px; }
+.quick-lookup { max-width: 1200px; margin: 0 auto; }
+.quick-lookup__notice { margin-bottom: 18px; }
+.quick-lookup__form .note-form--inline { width: 100%; max-height: none; box-shadow: none; border: 1px solid var(--line-strong); border-top: 4px solid var(--accent); }
+.quick-lookup__form .note-form__body { overflow: visible; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 24px; padding: 12px 20px 20px; }
+.quick-lookup__group { display: grid; gap: 12px; min-width: 0; }
+.quick-lookup__group .note-form__section-label { border-top: none; padding-top: 0; }
+.quick-lookup__results { padding: 20px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; }
+.quick-lookup__results-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.quick-lookup__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick-lookup__results .callout { margin: 12px 0; }
+@media (max-width: 760px) { .workflow-choices, .quick-lookup__form .note-form__body { grid-template-columns: 1fr; } .quick-lookup__results { padding: 12px; } }
