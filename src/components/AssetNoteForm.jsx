@@ -19,7 +19,7 @@
 import { useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
-import { ownersFor } from '../data/assetOwners';
+import { OWNERS, ownersFor } from '../data/assetOwners';
 
 const { taxonomy } = CLEARANCE_DATA;
 const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
@@ -77,41 +77,43 @@ function FeatureFields({ row, onChange }) {
   );
 }
 
-function OwnerField({ type, assetKey, value, onChange }) {
-  return (
-    <label className="form-field owner-field">
-      <span className="form-field__label">Authority / asset owner</span>
-      <select value={value ?? ''} disabled={!assetKey} onChange={(e) => onChange(e.target.value)} required>
-        <option value="" disabled>{assetKey ? 'Select an authority…' : 'Pick an asset first'}</option>
-        {ownersFor(type, assetKey).map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}{!o.verified && o.id !== 'unknown' && o.id !== 'other' && o.id !== 'private' ? ' (new candidate)' : ''}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+function ServiceAssetFields({ groups, type, owner, assetKey, onType, onOwner, onAsset, autoFocus }) {
+  const subtypes = groups.find((group) => group.type === type)?.subtypes ?? [];
+  const ownersByAsset = subtypes.map((asset) => ({ asset, owners: ownersFor(type, asset.key) }));
+  const ownerIds = new Set(ownersByAsset.flatMap(({ owners }) => owners.map(({ id }) => id)));
+  const owners = OWNERS.filter(({ id }) => ownerIds.has(id));
+  const assets = ownersByAsset
+    .filter((entry) => entry.owners.some((option) => option.id === owner))
+    .map((entry) => entry.asset);
 
-function TypeSubtype({ groups, typeValue, subKey, onType, onSub, typeLabel, subLabel, autoFocus }) {
-  const group = groups.find((g) => g.type === typeValue);
   return (
-    <div className="ts-pair">
+    <div className="service-asset-fields">
       <label className="form-field">
-        <span className="form-field__label">{typeLabel}</span>
-        <select value={typeValue} autoFocus={autoFocus} onChange={(e) => onType(e.target.value)} required>
+        <span className="form-field__label">Service type</span>
+        <select value={type} autoFocus={autoFocus} onChange={(e) => onType(e.target.value)} required>
           <option value="" disabled>Select a service…</option>
-          {groups.map((g) => (
-            <option key={g.type} value={g.type}>{g.label}</option>
+          {groups.map((group) => (
+            <option key={group.type} value={group.type}>{group.label}</option>
           ))}
         </select>
       </label>
       <label className="form-field">
-        <span className="form-field__label">{subLabel}</span>
-        <select value={subKey} disabled={!typeValue} onChange={(e) => onSub(e.target.value)} required>
-          <option value="" disabled>{typeValue ? 'Select an asset…' : 'Pick a service first'}</option>
-          {(group?.subtypes ?? []).map((s) => (
-            <option key={s.key} value={s.key}>{s.label}</option>
+        <span className="form-field__label">Authority / asset owner</span>
+        <select value={owner} disabled={!type} onChange={(e) => onOwner(e.target.value)} required>
+          <option value="" disabled>{type ? 'Select an authority…' : 'Pick a service first'}</option>
+          {owners.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}{!option.verified && !['unknown', 'other', 'private'].includes(option.id) ? ' (new candidate)' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="form-field">
+        <span className="form-field__label">Asset</span>
+        <select value={assetKey} disabled={!owner} onChange={(e) => onAsset(e.target.value)} required>
+          <option value="" disabled>{owner ? 'Select an asset…' : 'Pick an authority first'}</option>
+          {assets.map((asset) => (
+            <option key={asset.key} value={asset.key}>{asset.label}</option>
           ))}
         </select>
       </label>
@@ -184,17 +186,16 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
 
         <div className="note-form__body">
           <div className="note-form__section-label">Proposed service (being installed)</div>
-          <TypeSubtype
+          <ServiceAssetFields
             groups={taxonomy.proposed}
-            typeValue={propType}
-            subKey={propKey}
-            onType={(t) => { setPropType(t); setPropKey(''); setPropOwner(''); }}
-            onSub={(k) => { setPropKey(k); setPropOwner(''); }}
-            typeLabel="Service type"
-            subLabel="Asset"
+            type={propType}
+            owner={propOwner}
+            assetKey={propKey}
+            onType={(t) => { setPropType(t); setPropOwner(''); setPropKey(''); }}
+            onOwner={(o) => { setPropOwner(o); setPropKey(''); }}
+            onAsset={setPropKey}
             autoFocus
           />
-          <OwnerField type={propType} assetKey={propKey} value={propOwner} onChange={setPropOwner} />
 
           <div className="note-form__section-label">Existing nearby services</div>
           <p className="cross-hint">
@@ -217,17 +218,15 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                   </button>
                 )}
               </div>
-              <TypeSubtype
+              <ServiceAssetFields
                 groups={EXISTING_GROUPS}
-                typeValue={row.type}
-                subKey={row.key}
-                onType={(t) => updateRow(i, { ...row, type: t, key: '', owner: '' })}
-                onSub={(k) => updateRow(i, { ...row, key: k, owner: '' })}
-                typeLabel="Service type"
-                subLabel="Asset"
+                type={row.type}
+                owner={row.owner}
+                assetKey={row.key}
+                onType={(t) => updateRow(i, { ...row, type: t, owner: '', key: '' })}
+                onOwner={(o) => updateRow(i, { ...row, owner: o, key: '' })}
+                onAsset={(k) => updateRow(i, { ...row, key: k })}
               />
-              <OwnerField type={row.type} assetKey={row.key} value={row.owner}
-                onChange={(o) => updateRow(i, { ...row, owner: o })} />
 
               {isFeatureKey(row.key) && (
                 <FeatureFields row={row} onChange={(next) => updateRow(i, next)} />

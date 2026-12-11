@@ -997,8 +997,9 @@ textarea:focus-visible {
 }
 .note-form__section-label:first-of-type { border-top: none; padding-top: 0; }
 
-.ts-pair { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
-@media (max-width: 560px) { .ts-pair { grid-template-columns: 1fr; } }
+.service-asset-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.service-asset-fields > :last-child { grid-column: 1 / -1; }
+@media (max-width: 560px) { .service-asset-fields { grid-template-columns: 1fr; } }
 
 .existing-service {
   border: 1px solid var(--line-strong);
@@ -1522,8 +1523,6 @@ textarea:focus-visible {
 .ref-pack li { margin: 2px 0; }
 
 /* ---- Authority / asset owner ---- */
-.owner-field { margin-top: 2px; }
-.owner-field select { width: 100%; }
 .owner-tag { font-weight: 600; color: var(--ink-soft); }
 .owner-tag--unverified { color: #8a5a00; }
 .rule-card__owner-note { font-size: 0.7rem; color: #8a5a00; margin: 2px 0 0; }
