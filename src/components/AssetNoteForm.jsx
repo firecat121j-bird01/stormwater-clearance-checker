@@ -19,7 +19,7 @@
 import { useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
-import { OWNERS, ownersFor } from '../data/assetOwners';
+import { assetsFor, ownersFor } from '../data/assetOwners';
 
 const { taxonomy } = CLEARANCE_DATA;
 const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
@@ -77,43 +77,42 @@ function FeatureFields({ row, onChange }) {
   );
 }
 
-function ServiceAssetFields({ groups, type, owner, assetKey, onType, onOwner, onAsset, autoFocus }) {
-  const subtypes = groups.find((group) => group.type === type)?.subtypes ?? [];
-  const ownersByAsset = subtypes.map((asset) => ({ asset, owners: ownersFor(type, asset.key) }));
-  const ownerIds = new Set(ownersByAsset.flatMap(({ owners }) => owners.map(({ id }) => id)));
-  const owners = OWNERS.filter(({ id }) => ownerIds.has(id));
-  const assets = ownersByAsset
-    .filter((entry) => entry.owners.some((option) => option.id === owner))
-    .map((entry) => entry.asset);
-
+function OwnerField({ group, value, onChange }) {
   return (
-    <div className="service-asset-fields">
+    <label className="form-field owner-field">
+      <span className="form-field__label">Authority / asset owner</span>
+      <select value={value ?? ''} disabled={!group} onChange={(e) => onChange(e.target.value)} required>
+        <option value="" disabled>{group ? 'Select an authority…' : 'Pick a service first'}</option>
+        {ownersFor(group).map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}{!o.verified && o.id !== 'unknown' && o.id !== 'other' && o.id !== 'private' ? ' (new candidate)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function ServiceFields({ groups, typeValue, subKey, onType, onSub, owner, onOwner, autoFocus }) {
+  const group = groups.find((g) => g.type === typeValue);
+  return (
+    <div className="ts-pair">
       <label className="form-field">
         <span className="form-field__label">Service type</span>
-        <select value={type} autoFocus={autoFocus} onChange={(e) => onType(e.target.value)} required>
+        <select value={typeValue} autoFocus={autoFocus} onChange={(e) => onType(e.target.value)} required>
           <option value="" disabled>Select a service…</option>
-          {groups.map((group) => (
-            <option key={group.type} value={group.type}>{group.label}</option>
+          {groups.map((g) => (
+            <option key={g.type} value={g.type}>{g.label}</option>
           ))}
         </select>
       </label>
-      <label className="form-field">
-        <span className="form-field__label">Authority / asset owner</span>
-        <select value={owner} disabled={!type} onChange={(e) => onOwner(e.target.value)} required>
-          <option value="" disabled>{type ? 'Select an authority…' : 'Pick a service first'}</option>
-          {owners.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name}{!option.verified && !['unknown', 'other', 'private'].includes(option.id) ? ' (new candidate)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
+      <OwnerField group={group} value={owner} onChange={onOwner} />
       <label className="form-field">
         <span className="form-field__label">Asset</span>
-        <select value={assetKey} disabled={!owner} onChange={(e) => onAsset(e.target.value)} required>
+        <select value={subKey} disabled={!owner} onChange={(e) => onSub(e.target.value)} required>
           <option value="" disabled>{owner ? 'Select an asset…' : 'Pick an authority first'}</option>
-          {assets.map((asset) => (
-            <option key={asset.key} value={asset.key}>{asset.label}</option>
+          {assetsFor(group, owner).map((s) => (
+            <option key={s.key} value={s.key}>{s.label}</option>
           ))}
         </select>
       </label>
@@ -186,14 +185,14 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
 
         <div className="note-form__body">
           <div className="note-form__section-label">Proposed service (being installed)</div>
-          <ServiceAssetFields
+          <ServiceFields
             groups={taxonomy.proposed}
-            type={propType}
+            typeValue={propType}
+            subKey={propKey}
+            onType={(t) => { setPropType(t); setPropKey(''); setPropOwner(''); }}
             owner={propOwner}
-            assetKey={propKey}
-            onType={(t) => { setPropType(t); setPropOwner(''); setPropKey(''); }}
             onOwner={(o) => { setPropOwner(o); setPropKey(''); }}
-            onAsset={setPropKey}
+            onSub={setPropKey}
             autoFocus
           />
 
@@ -218,14 +217,14 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                   </button>
                 )}
               </div>
-              <ServiceAssetFields
+              <ServiceFields
                 groups={EXISTING_GROUPS}
-                type={row.type}
+                typeValue={row.type}
+                subKey={row.key}
+                onType={(t) => updateRow(i, { ...row, type: t, key: '', owner: '' })}
                 owner={row.owner}
-                assetKey={row.key}
-                onType={(t) => updateRow(i, { ...row, type: t, owner: '', key: '' })}
                 onOwner={(o) => updateRow(i, { ...row, owner: o, key: '' })}
-                onAsset={(k) => updateRow(i, { ...row, key: k })}
+                onSub={(k) => updateRow(i, { ...row, key: k })}
               />
 
               {isFeatureKey(row.key) && (

@@ -39,9 +39,21 @@ const BY_KEY = {
   stormwater: ['council', 'sydney_water'],
 };
 
-export function ownersFor(type, key) {
-  const ids = BY_KEY[key] ?? BY_TYPE[type] ?? [];
+function ownerIds(type, key) {
+  return BY_KEY[key] ?? BY_TYPE[type] ?? [];
+}
+
+// Include owners specific to individual assets, e.g. council for stormwater.
+export function ownersFor(group) {
+  if (!group) return [];
+  const ids = new Set(group.subtypes.flatMap(({ key }) => ownerIds(group.type, key)));
   return [...ids, 'unknown', 'other'].map((id) => OWNER_BY_ID[id]);
+}
+
+export function assetsFor(group, owner) {
+  if (!group || !owner) return [];
+  if (owner === 'unknown' || owner === 'other') return group.subtypes;
+  return group.subtypes.filter(({ key }) => ownerIds(group.type, key).includes(owner));
 }
 
 // Saved value -> owner. Accepts an id or, for notes saved by the earlier
