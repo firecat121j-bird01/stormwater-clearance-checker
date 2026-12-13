@@ -383,6 +383,8 @@ export default function PlanViewer({
             />
             <HighlightLayer
               annotations={pageAnnotations}
+              displayWidth={imgDims.w * zoom}
+              displayHeight={imgDims.h * zoom}
               draftPoints={polyPoints}
               cursor={cursor}
               selectedId={selectedId}

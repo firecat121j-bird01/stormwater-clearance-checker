@@ -27,6 +27,8 @@ function centroid(pts) {
 
 export default function HighlightLayer({
   annotations,
+  displayWidth,
+  displayHeight,
   draftPoints, // in-progress polygon points (fractions)
   cursor, // live cursor point (fractions) for the rubber-band segment
   selectedId,
@@ -94,17 +96,20 @@ export default function HighlightLayer({
               y2={draftPoints[0].y * 100}
             />
           )}
-          {/* Corners: zero-length round-capped lines stay round and a fixed
-              screen size at any zoom (the SVG is stretched to the image). */}
-          {draftPoints.map((p, i) => (
-            <line
-              key={i}
-              className={`hl-draft__dot ${i === 0 ? 'hl-draft__dot--first' : ''}`}
-              x1={p.x * 100} y1={p.y * 100} x2={p.x * 100} y2={p.y * 100}
-            >
-              {i === 0 && <title>First corner: click it to close the shape</title>}
-            </line>
-          ))}
+          {/* Convert pixel radii separately because the viewBox stretches on each axis. */}
+          {displayWidth > 0 && displayHeight > 0 && draftPoints.map((p, i) => {
+            const radius = i === 0 ? 4 : 3;
+            return (
+              <ellipse
+                key={i}
+                className={i === 0 ? 'hl-draft__dot hl-draft__dot--first' : 'hl-draft__dot'}
+                cx={p.x * 100} cy={p.y * 100}
+                rx={radius * 100 / displayWidth} ry={radius * 100 / displayHeight}
+              >
+                {i === 0 && <title>First corner: click it to close the shape</title>}
+              </ellipse>
+            );
+          })}
         </g>
       )}
     </svg>
