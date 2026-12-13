@@ -12,7 +12,7 @@ const STEPS = [
   ['Check', 'Get governing clearances, authority rules and a risk ranking — filter by authority, interaction and work method.'],
 ];
 
-export default function HomePage({ onOpenPlan }) {
+export default function HomePage({ onOpenPlan, onQuickLookup }) {
   const [plans, setPlans] = useState([]);
   const [error, setError] = useState(null);
   const [newId, setNewId] = useState(null);
@@ -37,6 +37,19 @@ export default function HomePage({ onOpenPlan }) {
         </p>
       </section>
 
+      <section className="workflow-choices" aria-label="Choose your workflow">
+        <article className="workflow-choice">
+          <h2>Plan-based assessment</h2>
+          <p>Upload a BYDA or design plan, highlight interactions and generate a report.</p>
+          <a className="btn btn--ghost workflow-choice__action" href="#plan-upload">Upload a plan</a>
+        </article>
+        <article className="workflow-choice workflow-choice--quick">
+          <h2>Quick clearance lookup</h2>
+          <p>Select assets and retrieve preliminary clearance and excavation guidance without a drawing.</p>
+          <button type="button" className="btn btn--primary workflow-choice__action" onClick={onQuickLookup}>Check clearances</button>
+        </article>
+      </section>
+      <div id="plan-upload">
       <UploadPlan
         onUploaded={(plan) => {
           // Add it to the list and let the user open it with the Open button.
@@ -45,6 +58,7 @@ export default function HomePage({ onOpenPlan }) {
         }}
         onOpenExisting={onOpenPlan}
       />
+      </div>
 
       {error && <p className="home__error">{error}</p>}
 

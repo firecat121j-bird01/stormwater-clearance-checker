@@ -224,7 +224,7 @@ function SourceLink({ source, register }) {
   );
 }
 
-export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange }) {
+export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, referenceOnly = false }) {
   const [tab, setTab] = useState('clearances');
   const [authFilter, setAuthFilter] = useState(() => new Set());
   const [posFilter, setPosFilter] = useState(() => new Set());
@@ -339,14 +339,14 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         >
           Excavation guide
         </button>
-        <button
+        {!referenceOnly && <button
           role="tab"
           aria-selected={tab === 'section'}
           className={`tab ${tab === 'section' ? 'tab--on' : ''}`}
           onClick={() => setTab('section')}
         >
           Section view
-        </button>
+        </button>}
       </div>
 
       {tab === 'clearances' && (
@@ -606,7 +606,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         </div>
       )}
 
-      {tab === 'section' && (
+      {!referenceOnly && tab === 'section' && (
         <SectionView
           annotation={group}
           assets={sectionAssets}
