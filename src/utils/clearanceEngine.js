@@ -9,7 +9,7 @@ import {
 } from './authorityRules';
 import {
   FEATURE_LABELS, FEATURE_TYPE, isFeatureKey,
-  featureClearance, featureRisk, treeRulesFor,
+  featureClearance, featureRisk, treeRulesFor, structureRulesFor,
 } from './featureRules';
 import { buildSectionModel } from './sectionGeometry';
 import { matchSource, isSecondary, citeText } from './sources';
@@ -189,12 +189,17 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   if (isFeatureKey(key)) {
     const c = featureClearance(key, entry);
     // Asset-owner tree rules for the proposed service (Sydney Water, Jemena).
-    const rules = key === 'tree' ? treeRulesFor(proposedKey, ownerOf(ctx.proposedOwner), entry) : [];
+    const pOwner = ownerOf(ctx.proposedOwner);
+    const rules = key === 'tree' ? treeRulesFor(proposedKey, pOwner, entry)
+      : structureRulesFor(proposedKey, pOwner, entry);
     const risk = featureRisk(key, entry);
-    let gh = c.h, hBasis = 'calc';
+    let gh = c.h, hBasis = 'calc', gv = c.v, vBasis = 'calc';
     for (const r of rules) {
       if (r.kind === 'separation' && isNum(r.min_horizontal_mm) && (!isNum(gh) || r.min_horizontal_mm > gh)) {
         gh = r.min_horizontal_mm; hBasis = r.id;
+      }
+      if (r.kind === 'separation' && isNum(r.min_vertical_mm) && (!isNum(gv) || r.min_vertical_mm > gv)) {
+        gv = r.min_vertical_mm; vBasis = r.id;
       }
       if (ORDER.indexOf(r.base_risk) > ORDER.indexOf(risk.level)) {
         risk.level = r.base_risk;
@@ -203,15 +208,18 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
       if (/REQUIRED/.test(r.notes)) risk.factors.push(`${r.id}: ${r.notes.match(/[^.]*REQUIRED[^.]*\./)?.[0] ?? 'root barrier required.'}`);
     }
     if (hBasis !== 'calc') {
-      risk.factors.push(`Horizontal clearance governed by asset-owner tree rule ${hBasis} (${gh} mm${isNum(c.h) ? `, stricter than the ${c.h} mm tree protection zone` : ''}).`);
+      risk.factors.push(`Horizontal clearance governed by asset-owner ${key === 'tree' ? 'tree' : 'structure'} rule ${hBasis} (${gh} mm${isNum(c.h) ? `, stricter than the ${c.h} mm ${key === 'tree' ? 'tree protection zone' : 'calculated value'}` : ''}).`);
+    }
+    if (vBasis !== 'calc') {
+      risk.factors.push(`Vertical clearance governed by asset-owner structure rule ${vBasis} (${gv} mm).`);
     }
     return {
       // Trees and footings sit beside the trench; orientation does not apply.
       key, entry, authority, owner, ownerVerified: true, relationships: ['beside'],
       published: c,
-      governing: { h: gh, v: c.v, hBasis, vBasis: 'calc', status: isNum(gh) ? 'calc' : c.status },
+      governing: { h: gh, v: gv, hBasis, vBasis, status: isNum(gh) || isNum(gv) ? 'calc' : c.status },
       rules,
-      values: { owner: { h: gh, v: c.v, hBasis, vBasis: 'calc', present: true }, general: null },
+      values: { owner: { h: gh, v: gv, hBasis, vBasis, present: true }, general: null },
       secondaryOnly: false,
       risk,
     };
@@ -321,7 +329,7 @@ export function assessSection(annotation, sectionAssets) {
     if (!a) return e;
     if (e.existing_key === 'tree') return { ...e, tree: { ...e.tree, dbh_mm: a.dbh, drb_mm: a.drb } };
     if (e.existing_key === 'foundation') {
-      return { ...e, foundation: { width_mm: a.width, depth_mm: a.depth, angle_deg: a.angle } };
+      return { ...e, foundation: { ...e.foundation, width_mm: a.width, depth_mm: a.depth, angle_deg: a.angle } };
     }
     return e;
   });

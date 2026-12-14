@@ -123,6 +123,42 @@ if (noClause.length) {
   if (noClauseT.length) warn('tree_rules.csv', `${noClauseT.length} of ${treeRules.length} tree rules have no clause recorded (${noClauseT.join(', ')})`);
 }
 
+// ---- structure rules (asset-owner clearances to buildings and structures) ----
+{
+  const rows = parseCsv(read('csvData/structure_rules.csv'));
+  const KINDS = ['min_h', 'min_v', 'condition'];
+  const TYPES = ['building', 'other', 'substation'];
+  const proposedKeys = new Set(CLEARANCE_DATA.taxonomy.proposed.flatMap((g) => g.subtypes.map((x) => x.key)));
+  const seen = new Set();
+  const noClauseS = [];
+  rows.forEach((r, i) => {
+    const at = `structure_rules.csv row ${i + 2} (${r.id || 'no id'})`;
+    if (!/^ST-\d{2,}$/.test(r.id ?? '')) err(at, 'id must look like ST-01');
+    else if (seen.has(r.id)) err(at, 'duplicate id');
+    seen.add(r.id);
+    if (!AUTHORITIES.includes(r.authority)) err(at, `authority "${r.authority}" not recognised`);
+    if (!KINDS.includes(r.kind)) err(at, `kind "${r.kind}" is not one of ${KINDS.join(', ')}`);
+    for (const t of (r.structure_types ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+      if (!TYPES.includes(t)) err(at, `structure type "${t}" is not one of ${TYPES.join(', ')}`);
+    }
+    if (r.gas_material && !['steel', 'plastic'].includes(r.gas_material)) err(at, `gas_material "${r.gas_material}" must be steel, plastic or blank`);
+    const v = Number(r.value);
+    if (!Number.isFinite(v) || v <= 0) err(at, `value "${r.value}" must be a positive number of mm`);
+    else if (v < 10) warn(at, `value ${v} mm looks too small — metres entered instead of mm?`);
+    else if (v > 20000) warn(at, `value ${v} mm looks too large`);
+    for (const k of (r.proposed_assets ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+      if (!proposedKeys.has(k)) err(at, `proposed asset "${k}" is not a proposed service key`);
+    }
+    if (!RISKS.includes(r.base_risk)) err(at, `base_risk "${r.base_risk}" not recognised`);
+    if (!r.requirement) err(at, 'missing requirement text');
+    const ids = (r.source_ids ?? '').split(';').map((x) => x.trim()).filter(Boolean);
+    if (!ids.length) err(at, 'no source_ids');
+    for (const id of ids) if (!sourceIds.has(id)) err(at, `source_id "${id}" is not in sources.csv`);
+    if (!r.clause) noClauseS.push(r.id);
+  });
+  if (noClauseS.length) warn('structure_rules.csv', `${noClauseS.length} of ${rows.length} structure rules have no clause recorded (${noClauseS.join(', ')})`);
+}
+
 // ---- published clearance table ------------------------------------------------
 const { clearances, labels } = CLEARANCE_DATA;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);

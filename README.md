@@ -163,6 +163,27 @@ distance, the root-barrier conditions are evaluated. The source documents for
 these values are not yet recorded (`sw_tree_planting`, `jemena_tree_planting`
 in `sources.csv`): add title, version, clause and link when known.
 
+## Asset-owner structure clearances
+
+`csvData/structure_rules.csv` holds how far a proposed pipe must stay from an
+existing building or structure. They apply when a *Building / structure* is
+logged as a nearby feature; the form asks for the structure type (building,
+other structure such as a stormwater pit, or electrical substation) and, for
+gas, the main material (unknown uses steel). Missing type is treated as a
+building.
+
+| ID | Authority | Proposed service | Structure | Requirement | Ref |
+|---|---|---|---|---|---|
+| ST-01 | Jemena | Gas main | Building | 1,000 mm horizontal | AS 4645 guideline 4.5.2 |
+| ST-02 | Jemena | Gas main | Other structure (incl. stormwater pits) | 500 mm horizontal | 4.5.2 |
+| ST-03 | Jemena | Steel gas main | Electrical substation | 3,000 mm horizontal | 4.5.2 |
+| ST-04 | Sydney Water | Water, sewer, stormwater | Building over the pipe | 450 mm vertical (conditions apply) | Building over/adjacent, Diagram 16 |
+| ST-05 | Sydney Water | Water, sewer, stormwater | Building beside the pipe | 900 mm horizontal (conditions apply) | Diagram 16.1 |
+| ST-06 | Sydney Water | Sewer | Building or structure | Footing base ≥ 300 mm below the zone of influence (condition) | Clause not recorded |
+
+The stricter of the calculated zone of influence and these rules governs. A
+measured or entered separation is checked against the governing value.
+
 ## Close-ups and measuring on the plan
 
 - **Close-ups.** Each highlighted section is cut out of its plan page and shown

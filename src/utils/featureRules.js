@@ -24,6 +24,7 @@
 //   underpinning or staged works).
 
 import treeRulesCsv from '../../csvData/tree_rules.csv?raw';
+import structureRulesCsv from '../../csvData/structure_rules.csv?raw';
 import { parseCsv } from './csv';
 import { sourcesFor } from './sources';
 
@@ -34,13 +35,13 @@ export const FEATURE_GROUP = {
   label: 'Trees & structures',
   subtypes: [
     { key: 'tree', label: 'Tree (root protection zones, AS 4970)' },
-    { key: 'foundation', label: 'Foundation / footing of a structure' },
+    { key: 'foundation', label: 'Building / structure (foundation or footing)' },
   ],
 };
 
 export const FEATURE_LABELS = {
   tree: 'Tree',
-  foundation: 'Foundation / footing',
+  foundation: 'Building / structure',
 };
 
 export const isFeatureKey = (key) => key === 'tree' || key === 'foundation';
@@ -269,6 +270,67 @@ export function treeRulesFor(proposedKey, proposedOwner, entry) {
         cited_as: r.sources?.[0]?.title ?? '',
         otherOwner: false,
         treeRule: r.kind,
+      };
+    });
+}
+
+// ---- authority structure rules (csvData/structure_rules.csv) ---------------
+//
+// How far the proposed service must be from a building, other structure or
+// substation (logged as a "foundation" feature with a structure type):
+//   min_h / min_v  minimum horizontal / vertical clearance (mm)
+//   condition      a requirement shown as a condition (no distance to govern)
+// Like the tree rules, they apply to matching proposed services whose owner is
+// the rule's authority (or not known).
+
+export const STRUCTURE_TYPES = [
+  { value: 'building', label: 'Building' },
+  { value: 'other', label: 'Other structure (incl. stormwater pit)' },
+  { value: 'substation', label: 'Electrical substation' },
+];
+
+const splitList = (v) => (v ?? '').split(';').map((x) => x.trim()).filter(Boolean);
+
+export const STRUCTURE_RULES = parseCsv(structureRulesCsv).map((r) => ({
+  ...r,
+  value: Number(r.value),
+  proposed_assets: splitList(r.proposed_assets),
+  structure_types: splitList(r.structure_types),
+  sources: sourcesFor(splitList(r.source_ids)),
+}));
+
+export function structureRulesFor(proposedKey, proposedOwner, entry) {
+  const f = entry?.foundation ?? {};
+  const type = f.structure_type || 'building';
+  const material = f.gas_material || '';
+  const ownerCode = proposedOwner?.rules ?? null;
+  const knownOwner = proposedOwner && !['unknown', 'other'].includes(proposedOwner.id);
+  return STRUCTURE_RULES
+    .filter((r) => r.proposed_assets.includes(proposedKey))
+    .filter((r) => r.structure_types.includes(type))
+    .filter((r) => !knownOwner || r.authority === ownerCode)
+    // A steel-only rule still applies when the material is not known (stricter).
+    .filter((r) => !r.gas_material || !material || r.gas_material === material)
+    .map((r) => {
+      const notes = [r.conditions, r.notes];
+      if (r.gas_material && !material) notes.push(`Gas main material not given — assumed ${r.gas_material}.`);
+      if (!f.structure_type) notes.push('Structure type not given — treated as a building.');
+      return {
+        id: r.id,
+        authority: r.authority,
+        displayAuthority: r.authority,
+        relationship: 'any',
+        work_method: 'any',
+        kind: r.kind === 'condition' ? 'condition' : 'separation',
+        min_horizontal_mm: r.kind === 'min_h' ? r.value : null,
+        min_vertical_mm: r.kind === 'min_v' ? r.value : null,
+        base_risk: r.base_risk,
+        requirement: r.requirement,
+        notes: notes.filter(Boolean).join(' '),
+        sources: r.sources,
+        clause: r.clause,
+        cited_as: r.sources?.[0]?.title ?? '',
+        otherOwner: false,
       };
     });
 }

@@ -18,7 +18,7 @@
 
 import { Fragment, useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
-import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
+import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey, STRUCTURE_TYPES } from '../utils/featureRules';
 import { assetsFor, ownersFor, ownerOf } from '../data/assetOwners';
 
 const { taxonomy } = CLEARANCE_DATA;
@@ -81,6 +81,23 @@ function FeatureFields({ row, onChange, proposedType }) {
   const set = (k, v) => onChange({ ...row, foundation: { ...f, [k]: v } });
   return (
     <div className="feature-fields feature-fields--3">
+      <label className="form-field">
+        <span className="form-field__label">Structure type</span>
+        <select value={f.structure_type ?? 'building'} onChange={(e) => set('structure_type', e.target.value)}>
+          {STRUCTURE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        </select>
+        <span className="form-field__hint">Selects the asset owner&apos;s structure clearance.</span>
+      </label>
+      {proposedType === 'gas' && (
+        <label className="form-field">
+          <span className="form-field__label">Gas main material</span>
+          <select value={f.gas_material ?? ''} onChange={(e) => set('gas_material', e.target.value)}>
+            <option value="">Not known (assume steel)</option>
+            <option value="steel">Steel</option>
+            <option value="plastic">Plastic</option>
+          </select>
+        </label>
+      )}
       <MmField label="Footing width (mm)" value={f.width_mm ?? ''} placeholder="e.g. 600"
         onChange={(v) => set('width_mm', v)} />
       <MmField label="Underside depth (mm)" value={f.depth_mm ?? ''} placeholder="e.g. 800"
