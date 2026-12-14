@@ -10,7 +10,7 @@ export function measurementsFor(annotation) {
   return (annotation?.existing ?? []).flatMap((e) => {
     const m = e.measured_h;
     if (!m?.a || !m?.b || (m.page ?? annotation.page ?? 1) !== (annotation.page ?? 1)) return [];
-    const st = assessPair(annotation.proposed_key, e).measured?.status;
+    const st = assessPair(annotation.proposed_key, e, { proposedOwner: annotation.proposed_authority }).measured?.status;
     return [{ a: m.a, b: m.b, text: `${(m.mm / 1000).toFixed(2)} m`, ok: st === 'ok' ? true : st === 'fail' ? false : undefined }];
   });
 }

@@ -9,7 +9,7 @@ import {
 } from './authorityRules';
 import {
   FEATURE_LABELS, FEATURE_TYPE, isFeatureKey,
-  featureClearance, featureRisk,
+  featureClearance, featureRisk, treeRulesFor,
 } from './featureRules';
 import { buildSectionModel } from './sectionGeometry';
 import { matchSource, isSecondary, citeText } from './sources';
@@ -171,11 +171,13 @@ function withMeasurement(pair) {
   return pair;
 }
 
-export function assessPair(proposedKey, entry) {
-  return withMeasurement(assessPairBase(proposedKey, entry));
+// ctx.proposedOwner: the proposed service's owner id (selects owner-specific
+// tree rules). Optional.
+export function assessPair(proposedKey, entry, ctx = {}) {
+  return withMeasurement(assessPairBase(proposedKey, entry, ctx));
 }
 
-function assessPairBase(proposedKey, entry) {
+function assessPairBase(proposedKey, entry, ctx = {}) {
   const key = entry.existing_key;
   // Asset owner picked in the form (null for notes saved before owners existed).
   // The authority filter groups by owner when one was picked.
@@ -186,15 +188,32 @@ function assessPairBase(proposedKey, entry) {
 
   if (isFeatureKey(key)) {
     const c = featureClearance(key, entry);
+    // Asset-owner tree rules for the proposed service (Sydney Water, Jemena).
+    const rules = key === 'tree' ? treeRulesFor(proposedKey, ownerOf(ctx.proposedOwner), entry) : [];
+    const risk = featureRisk(key, entry);
+    let gh = c.h, hBasis = 'calc';
+    for (const r of rules) {
+      if (r.kind === 'separation' && isNum(r.min_horizontal_mm) && (!isNum(gh) || r.min_horizontal_mm > gh)) {
+        gh = r.min_horizontal_mm; hBasis = r.id;
+      }
+      if (ORDER.indexOf(r.base_risk) > ORDER.indexOf(risk.level)) {
+        risk.level = r.base_risk;
+        risk.factors.push(`Asset-owner tree rule ${r.id} rates this interaction ${r.base_risk.toUpperCase()}.`);
+      }
+      if (/REQUIRED/.test(r.notes)) risk.factors.push(`${r.id}: ${r.notes.match(/[^.]*REQUIRED[^.]*\./)?.[0] ?? 'root barrier required.'}`);
+    }
+    if (hBasis !== 'calc') {
+      risk.factors.push(`Horizontal clearance governed by asset-owner tree rule ${hBasis} (${gh} mm${isNum(c.h) ? `, stricter than the ${c.h} mm tree protection zone` : ''}).`);
+    }
     return {
       // Trees and footings sit beside the trench; orientation does not apply.
       key, entry, authority, owner, ownerVerified: true, relationships: ['beside'],
       published: c,
-      governing: { h: c.h, v: c.v, hBasis: 'calc', vBasis: 'calc', status: c.status },
-      rules: [],
-      values: { owner: { h: c.h, v: c.v, hBasis: 'calc', vBasis: 'calc', present: true }, general: null },
+      governing: { h: gh, v: c.v, hBasis, vBasis: 'calc', status: isNum(gh) ? 'calc' : c.status },
+      rules,
+      values: { owner: { h: gh, v: c.v, hBasis, vBasis: 'calc', present: true }, general: null },
       secondaryOnly: false,
-      risk: featureRisk(key, entry),
+      risk,
     };
   }
 
@@ -300,13 +319,13 @@ export function assessSection(annotation, sectionAssets) {
   const entries = (annotation?.existing ?? []).map((e, i) => {
     const a = assets.find((x) => x.entryIndex === i);
     if (!a) return e;
-    if (e.existing_key === 'tree') return { ...e, tree: { dbh_mm: a.dbh, drb_mm: a.drb } };
+    if (e.existing_key === 'tree') return { ...e, tree: { ...e.tree, dbh_mm: a.dbh, drb_mm: a.drb } };
     if (e.existing_key === 'foundation') {
       return { ...e, foundation: { width_mm: a.width, depth_mm: a.depth, angle_deg: a.angle } };
     }
     return e;
   });
-  const pairs = entries.map((e) => assessPair(proposedKey, e));
+  const pairs = entries.map((e) => assessPair(proposedKey, e, { proposedOwner: annotation?.proposed_authority }));
   const model = buildSectionModel(assets, (a) => {
     const pr = pairs[a.entryIndex];
     const g = pr?.governing ?? {};

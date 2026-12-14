@@ -50,7 +50,7 @@ function MmField({ label, value, onChange, placeholder, hint }) {
 }
 
 // Size inputs for a tree or a footing.
-function FeatureFields({ row, onChange }) {
+function FeatureFields({ row, onChange, proposedType }) {
   if (row.key === 'tree') {
     const t = row.tree ?? {};
     const set = (k, v) => onChange({ ...row, tree: { ...t, [k]: v } });
@@ -60,6 +60,20 @@ function FeatureFields({ row, onChange }) {
           onChange={(v) => set('dbh_mm', v)} hint="Sets the tree protection zone (12 × DBH)." />
         <MmField label="Diameter above root buttress (mm)" value={t.drb_mm ?? ''} placeholder="e.g. 500"
           onChange={(v) => set('drb_mm', v)} hint="Sets the structural root zone." />
+        <MmField label="Mature canopy radius (mm)" value={t.canopy_radius_mm ?? ''} placeholder="e.g. 4000"
+          onChange={(v) => set('canopy_radius_mm', v)}
+          hint="Sydney Water: pipes up to 300 mm must be at least half this from the tree." />
+        {proposedType === 'gas' && (
+          <label className="form-field">
+            <span className="form-field__label">Gas main material</span>
+            <select value={t.gas_material ?? ''} onChange={(e) => set('gas_material', e.target.value)}>
+              <option value="">Not known (use steel, 1,500 mm)</option>
+              <option value="steel">Steel (1,500 mm to tree centre)</option>
+              <option value="plastic">Plastic (1,000 mm to tree centre)</option>
+            </select>
+            <span className="form-field__hint">Jemena: measured from the pipe side to the tree centre.</span>
+          </label>
+        )}
       </div>
     );
   }
@@ -307,7 +321,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
               />
 
               {isFeatureKey(row.key) && (
-                <FeatureFields row={row} onChange={(next) => updateRow(i, next)} />
+                <FeatureFields row={row} proposedType={propType} onChange={(next) => updateRow(i, next)} />
               )}
 
               {/* how it meets the proposed trench */}

@@ -187,7 +187,8 @@ function RuleCard({ rule, owner }) {
     rule.min_horizontal_mm != null ? `H ${rule.min_horizontal_mm} mm` : null,
     rule.min_vertical_mm != null ? `V ${rule.min_vertical_mm} mm` : null,
   ].filter(Boolean).join(' · ');
-  const kind = rule.kind === 'hold' ? 'Hold point'
+  const kind = rule.kind === 'condition' ? 'Condition'
+    : rule.kind === 'hold' ? 'Hold point'
     : rule.kind === 'method' ? labelFor(WORK_METHODS, rule.work_method)
       : 'Separation';
   return (

@@ -91,6 +91,38 @@ if (noClause.length) {
   warn('clearance_rules.csv', `${noClause.length} of ${rules.length} rules have no clause/section recorded (${noClause.join(', ')})`);
 }
 
+// ---- tree rules (asset-owner tree clearances) --------------------------------
+{
+  const treeRules = parseCsv(read('csvData/tree_rules.csv'));
+  const KINDS = ['canopy_fraction', 'min_distance', 'barrier_gap', 'barrier_within'];
+  const proposedKeys = new Set(CLEARANCE_DATA.taxonomy.proposed.flatMap((g) => g.subtypes.map((x) => x.key)));
+  const seen = new Set();
+  const noClauseT = [];
+  treeRules.forEach((r, i) => {
+    const at = `tree_rules.csv row ${i + 2} (${r.id || 'no id'})`;
+    if (!/^TR-\d{2,}$/.test(r.id ?? '')) err(at, 'id must look like TR-01');
+    else if (seen.has(r.id)) err(at, 'duplicate id');
+    seen.add(r.id);
+    if (!AUTHORITIES.includes(r.authority)) err(at, `authority "${r.authority}" not recognised`);
+    if (!KINDS.includes(r.kind)) err(at, `kind "${r.kind}" is not one of ${KINDS.join(', ')}`);
+    if (r.gas_material && !['steel', 'plastic'].includes(r.gas_material)) err(at, `gas_material "${r.gas_material}" must be steel, plastic or blank`);
+    const v = Number(r.value);
+    if (!Number.isFinite(v) || v <= 0) err(at, `value "${r.value}" must be a positive number`);
+    else if (r.kind === 'canopy_fraction' && v > 1) warn(at, `canopy fraction ${v} is more than 1 — enter 0.5 for half`);
+    else if (r.kind !== 'canopy_fraction' && v < 10) warn(at, `value ${v} mm looks too small — metres entered instead of mm?`);
+    for (const k of (r.proposed_assets ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+      if (!proposedKeys.has(k)) err(at, `proposed asset "${k}" is not a proposed service key`);
+    }
+    if (!RISKS.includes(r.base_risk)) err(at, `base_risk "${r.base_risk}" not recognised`);
+    if (!r.requirement) err(at, 'missing requirement text');
+    const ids = (r.source_ids ?? '').split(';').map((x) => x.trim()).filter(Boolean);
+    if (!ids.length) err(at, 'no source_ids');
+    for (const id of ids) if (!sourceIds.has(id)) err(at, `source_id "${id}" is not in sources.csv`);
+    if (!r.clause) noClauseT.push(r.id);
+  });
+  if (noClauseT.length) warn('tree_rules.csv', `${noClauseT.length} of ${treeRules.length} tree rules have no clause recorded (${noClauseT.join(', ')})`);
+}
+
 // ---- published clearance table ------------------------------------------------
 const { clearances, labels } = CLEARANCE_DATA;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);

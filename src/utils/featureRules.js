@@ -23,6 +23,10 @@
 //   Anything closer needs a structural/geotechnical assessment (shoring,
 //   underpinning or staged works).
 
+import treeRulesCsv from '../../csvData/tree_rules.csv?raw';
+import { parseCsv } from './csv';
+import { sourcesFor } from './sources';
+
 export const FEATURE_TYPE = 'trees_structures';
 
 export const FEATURE_GROUP = {
@@ -170,3 +174,101 @@ export const FEATURE_EXCAVATION = {
     ],
   },
 };
+
+// ---- authority tree rules (csvData/tree_rules.csv) -------------------------
+//
+// Asset-owner requirements between a tree and the proposed service:
+//   canopy_fraction  minimum distance = value × the tree's mature canopy radius
+//   min_distance     fixed minimum distance (mm), optionally for a gas-main material
+//   barrier_gap      gap between the pipe and a root barrier (a condition)
+//   barrier_within   a root barrier is needed when the tree is closer than value (mm)
+// They apply when the proposed service is one of `proposed_assets` and its
+// owner is the rule's authority (or the owner is not known).
+
+export const TREE_RULES = parseCsv(treeRulesCsv).map((r) => ({
+  ...r,
+  value: Number(r.value),
+  proposed_assets: r.proposed_assets.split(';').map((x) => x.trim()).filter(Boolean),
+  sources: sourcesFor(r.source_ids.split(';').map((x) => x.trim()).filter(Boolean)),
+}));
+
+const mm = (v) => `${Math.round(v).toLocaleString('en-AU')} mm`;
+
+/**
+ * Authority tree rules for one tree and the proposed service, shaped like the
+ * CSV authority rules so the results and report can show them.
+ * @param {string} proposedKey
+ * @param {object|null} proposedOwner owner record (from ownerOf) or null
+ * @param {object} entry the tree entry (tree.canopy_radius_mm, tree.gas_material, measured_h)
+ */
+export function treeRulesFor(proposedKey, proposedOwner, entry) {
+  const t = entry?.tree ?? {};
+  const canopy = num(t.canopy_radius_mm);
+  const material = t.gas_material || '';
+  const dist = Number(entry?.measured_h?.mm);
+  const haveDist = entry?.measured_h && Number.isFinite(dist);
+  const ownerCode = proposedOwner?.rules ?? null;
+  const knownOwner = proposedOwner && !['unknown', 'other'].includes(proposedOwner.id);
+
+  return TREE_RULES
+    .filter((r) => r.proposed_assets.includes(proposedKey))
+    .filter((r) => !knownOwner || r.authority === ownerCode)
+    // Gas material: use the matching rule; when not given, the stricter (steel).
+    .filter((r) => !r.gas_material || r.gas_material === (material || 'steel'))
+    .map((r) => {
+      const notes = [r.notes];
+      let h = null;
+      let kind = 'condition';
+      let requirement = r.requirement;
+      if (r.kind === 'canopy_fraction') {
+        kind = 'separation';
+        if (canopy) {
+          h = Math.round(r.value * canopy);
+          requirement = `${r.requirement} Mature canopy radius ${mm(canopy)} → minimum ${mm(h)}.`;
+          if (haveDist) {
+            notes.push(dist < canopy
+              ? `Pipe is under the future mature canopy (${mm(dist)} from the tree, canopy radius ${mm(canopy)}): ROOT BARRIER REQUIRED.`
+              : `Pipe is outside the future mature canopy (${mm(dist)} from the tree): ${r.conditions}`);
+          } else {
+            notes.push(r.conditions);
+          }
+        } else {
+          requirement = `${r.requirement} Enter the tree's mature canopy radius to calculate it.`;
+          notes.push(r.conditions);
+        }
+      } else if (r.kind === 'min_distance') {
+        kind = 'separation';
+        h = r.value;
+        notes.push(r.conditions);
+        if (!material) notes.push('Gas main material not given — the steel value (stricter) is used.');
+      } else if (r.kind === 'barrier_within') {
+        if (haveDist) {
+          notes.push(dist < r.value
+            ? `Tree is ${mm(dist)} from the main (within ${mm(r.value)}): ROOT PROTECTION BARRIER REQUIRED. ${r.conditions}`
+            : `Tree is ${mm(dist)} from the main (outside ${mm(r.value)}): no barrier required by this rule.`);
+        } else {
+          notes.push(`${r.conditions} Measure or enter the distance to the tree to check.`);
+        }
+      } else {
+        notes.push(r.conditions);
+      }
+      return {
+        id: r.id,
+        authority: r.authority,
+        displayAuthority: r.authority,
+        relationship: 'any',
+        work_method: 'any',
+        kind,
+        min_horizontal_mm: h,
+        min_vertical_mm: null,
+        base_risk: r.base_risk,
+        requirement,
+        notes: notes.filter(Boolean).join(' '),
+        sources: r.sources,
+        clause: r.clause,
+        cited_as: r.sources?.[0]?.title ?? '',
+        otherOwner: false,
+        treeRule: r.kind,
+      };
+    });
+}

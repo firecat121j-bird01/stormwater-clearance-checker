@@ -197,7 +197,7 @@ export default function PlanViewer({
     return (a.existing ?? []).flatMap((e) => {
       const m = e.measured_h;
       if (!m?.a || !m?.b || (m.page ?? a.page ?? 1) !== page) return [];
-      const st = assessPair(a.proposed_key, e).measured?.status;
+      const st = assessPair(a.proposed_key, e, { proposedOwner: a.proposed_authority }).measured?.status;
       return [{ a: m.a, b: m.b, status: st, text: fmtMetres(m.mm / 1000) }];
     });
   }, [annotations, selectedId, page]);

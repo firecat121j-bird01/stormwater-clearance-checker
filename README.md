@@ -141,6 +141,28 @@ larger pipes with less clearance than smaller ones). Use
   for the service types involved is under a collapsed "Other references". Filter
   by asset, owner and activity.
 
+## Asset-owner tree clearances
+
+`csvData/tree_rules.csv` holds asset-owner requirements between a tree and the
+proposed service. They apply when a tree is logged as a nearby feature and the
+proposed service matches `proposed_assets` (and its owner matches `authority`,
+unless the owner is unknown):
+
+| ID | Authority | Proposed service | Requirement | Condition |
+|---|---|---|---|---|
+| TR-01 | Sydney Water | Pipe up to 300 mm | Half the mature canopy radius | Root barrier if the pipe is under the future mature canopy |
+| TR-02 | Sydney Water | Pipe up to 300 mm | Pipe to root barrier 150 mm | Specified planting arrangement |
+| TR-03 | Jemena | Steel gas main | 1,500 mm, pipe side to tree centre | Species and engineering approval |
+| TR-04 | Jemena | Plastic gas main | 1,000 mm, same basis | Same approvals |
+| TR-05 | Jemena | Gas main | Root protection barrier within 2 m | Approved planting arrangement |
+
+The form asks for the tree's mature canopy radius, and the gas main material
+when the proposed service is gas (unknown uses steel). The stricter of the tree
+protection zone (AS 4970) and these rules governs. With a measured or entered
+distance, the root-barrier conditions are evaluated. The source documents for
+these values are not yet recorded (`sw_tree_planting`, `jemena_tree_planting`
+in `sources.csv`): add title, version, clause and link when known.
+
 ## Close-ups and measuring on the plan
 
 - **Close-ups.** Each highlighted section is cut out of its plan page and shown
