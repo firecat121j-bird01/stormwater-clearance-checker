@@ -62,6 +62,7 @@ const RISK_FILTERS = [
 ];
 
 const FLAG_FILTERS = [
+  { value: 'measured_fail', label: 'Measured below requirement' },
   { value: 'clash', label: 'Section-view clash' },
   { value: 'rule', label: 'Authority rule governs' },
   { value: 'tbn', label: 'To be negotiated (TBN)' },
@@ -85,6 +86,7 @@ function positionOf(p) {
 // Things on a pair that need the designer's attention.
 function flagsOf(p) {
   const f = [];
+  if (p.measured?.status === 'fail') f.push('measured_fail');
   if (p.conflicts?.length) f.push('clash');
   if (isRule(p.governing.hBasis) || isRule(p.governing.vBasis)) f.push('rule');
   if (p.governing.status === 'tbn') f.push('tbn');
@@ -402,7 +404,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
               </thead>
               <tbody>
                 {visiblePairs.map((p) => (
-                  <tr key={p.index} className={p.governing.status === 'tbn' ? 'row--warn' : ''}>
+                  <tr key={p.index} className={p.measured?.status === 'fail' ? 'row--fail' : p.governing.status === 'tbn' ? 'row--warn' : ''}>
                     <td>{labelForKey(p.key)}{p.owner ? <><br /><OwnerTag p={p} /></> : null}</td>
                     <td>{relText(p)}</td>
                     {p.governing.status === 'connection' ? (
@@ -410,6 +412,14 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                     ) : (<>
                     <td className="num strong">
                       <ValueCell value={p.governing.h} basis={p.governing.hBasis} published={p.published.h} secondary={!!p.values.general} />
+                      {p.measured && (p.measured.status === 'ok' || p.measured.status === 'fail') && (
+                        <span
+                          className={`measured-chip measured-chip--${p.measured.status}`}
+                          title={p.entry.measured_h?.method === 'plan' ? `Measured on the plan (scale ${p.entry.measured_h.scale})` : 'Entered by the engineer'}
+                        >
+                          {p.measured.status === 'ok' ? '✓' : '✗'} {(p.measured.mm / 1000).toFixed(2)} m {p.entry.measured_h?.method === 'plan' ? 'measured' : 'entered'}
+                        </span>
+                      )}
                     </td>
                     <td className="num strong">
                       <ValueCell value={p.governing.v} basis={p.governing.vBasis} published={p.published.v} secondary={!!p.values.general} />

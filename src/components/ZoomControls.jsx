@@ -9,6 +9,8 @@ export default function ZoomControls({
   pageCount,
   onPageChange,
   extra, // optional controls shown at the right end
+  scaleLabel, // current drawing scale, e.g. "1:500"
+  onScaleClick,
   drawing, // { count, canFinish, finishHint, onUndo, onCancel, onFinish } while highlighting
 }) {
   return (
@@ -65,7 +67,26 @@ export default function ZoomControls({
         >
           ▭ Highlight
         </button>
+        <button
+          className={`zc-btn zc-btn--text ${mode === 'measure' ? 'zc-btn--active' : ''}`}
+          onClick={() => onModeChange(mode === 'measure' ? 'pan' : 'measure')}
+          title="Measure a distance on the plan"
+        >
+          📏 Measure
+        </button>
       </div>
+
+      {onScaleClick && (
+        <div className="zoom-controls__group" role="group" aria-label="Scale">
+          <button
+            className={`zc-btn zc-btn--text ${scaleLabel ? '' : 'zc-btn--attention'}`}
+            onClick={onScaleClick}
+            title="Set the drawing scale for measuring"
+          >
+            {scaleLabel ? `Scale ${scaleLabel}` : 'Set scale'}
+          </button>
+        </div>
+      )}
       {mode === 'highlight' && drawing && (
         <div className="zoom-controls__group zoom-controls__group--draw" role="group" aria-label="Drawing">
           <button

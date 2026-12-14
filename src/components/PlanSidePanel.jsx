@@ -5,18 +5,30 @@
 
 import SavedNotesPanel from './SavedNotesPanel';
 import RiskBadge from './RiskBadge';
+import HighlightCloseUp from './HighlightCloseUp';
 import { labelForKey, assessSection } from '../utils/clearanceEngine';
 import { ownerName } from '../data/assetOwners';
 
 const fmt = (v) => (v === 'TBN' ? 'TBN' : v == null ? '—' : `${v} mm`);
 
-function ResultsSummary({ selected, sectionAssets, onShowFull }) {
+function MeasuredChip({ m }) {
+  if (!m || m.status === 'na' || m.status === 'no_requirement') return null;
+  return (
+    <span className={`measured-chip measured-chip--${m.status}`}
+      title={`Measured on plan ${(m.mm / 1000).toFixed(2)} m · required ${(m.required / 1000).toFixed(2)} m`}>
+      {m.status === 'ok' ? '✓' : '✗'} {(m.mm / 1000).toFixed(2)} m measured
+    </span>
+  );
+}
+
+function ResultsSummary({ plan, selected, number, sectionAssets, onShowFull, onFocus }) {
   if (!selected) {
     return <p className="side-panel__muted">Select a section to view its requirements.</p>;
   }
   const { pairs, worst } = assessSection(selected, sectionAssets);
   return (
     <div className="side-results">
+      <HighlightCloseUp plan={plan} annotation={selected} number={number} onClick={() => onFocus?.(selected)} />
       <div className="side-results__head">
         <span>
           <strong>{labelForKey(selected.proposed_key)}</strong>
@@ -37,6 +49,7 @@ function ResultsSummary({ selected, sectionAssets, onShowFull }) {
                 : <>H {fmt(p.governing.h)} · V {fmt(p.governing.v)}</>}
               <RiskBadge level={p.risk.level} compact />
             </span>
+            <MeasuredChip m={p.measured} />
           </li>
         ))}
       </ul>
@@ -49,7 +62,7 @@ function ResultsSummary({ selected, sectionAssets, onShowFull }) {
 
 export default function PlanSidePanel({
   annotations, selected, onSelect, onDelete, riskById, sectionAssets,
-  onStartHighlight, highlighting, onDownload, exporting, onShowFull,
+  onStartHighlight, highlighting, onDownload, exporting, onShowFull, plan, onFocus,
 }) {
   const canDownload = annotations.length > 0 && !exporting;
   return (
@@ -66,7 +79,14 @@ export default function PlanSidePanel({
 
       <div className="side-panel__section">
         <h4 className="notes-panel__title">Clearance results</h4>
-        <ResultsSummary selected={selected} sectionAssets={sectionAssets} onShowFull={onShowFull} />
+        <ResultsSummary
+          plan={plan}
+          selected={selected}
+          number={selected ? annotations.findIndex((a) => a.id === selected.id) + 1 : 0}
+          sectionAssets={sectionAssets}
+          onShowFull={onShowFull}
+          onFocus={onFocus}
+        />
       </div>
 
       <div className="side-panel__report">

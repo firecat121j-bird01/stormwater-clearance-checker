@@ -34,7 +34,15 @@ export default function HighlightLayer({
   selectedId,
   onSelect,
   riskById, // { [annotationId]: 'low'|'medium'|'high'|'critical' }
+  pendingPoints, // highlight awaiting the note form
+  measures = [], // dimension lines [{ a, b, status: 'ok'|'fail'|'tool'|'draft'|... }]
+  pickPoints, // points clicked so far while measuring / calibrating
 }) {
+  // Round dots of a fixed screen size (the viewBox stretches on each axis).
+  const dot = (p, r, cls, key) => (displayWidth > 0 && displayHeight > 0 ? (
+    <ellipse key={key} className={cls} cx={p.x * 100} cy={p.y * 100}
+      rx={r * 100 / displayWidth} ry={r * 100 / displayHeight} />
+  ) : null);
   return (
     <svg className="highlight-layer" viewBox="0 0 100 100" preserveAspectRatio="none">
       {annotations.map((a, i) => {
@@ -56,6 +64,24 @@ export default function HighlightLayer({
           </g>
         );
       })}
+
+      {pendingPoints?.length >= 3 && (
+        <polygon
+          className="hl-pending"
+          points={pendingPoints.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
+        />
+      )}
+
+      {/* dimension lines: measurements and scale calibration */}
+      {measures.map((m, i) => (
+        <g key={`m${i}`} className={`hl-measure hl-measure--${m.status ?? 'none'}`}>
+          <line className="hl-measure__halo" x1={m.a.x * 100} y1={m.a.y * 100} x2={m.b.x * 100} y2={m.b.y * 100} />
+          <line className="hl-measure__line" x1={m.a.x * 100} y1={m.a.y * 100} x2={m.b.x * 100} y2={m.b.y * 100} />
+          {dot(m.a, 4, 'hl-measure__end', 'a')}
+          {dot(m.b, 4, 'hl-measure__end', 'b')}
+        </g>
+      ))}
+      {pickPoints?.map((p, i) => dot(p, 4, 'hl-measure__end hl-measure__end--pick', `p${i}`))}
 
       {/* in-progress polygon */}
       {draftPoints && draftPoints.length > 0 && (

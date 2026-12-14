@@ -28,6 +28,12 @@ export default function PlanReviewPage({ plan, onBack }) {
   // The side panel can be collapsed to give the drawing the full width.
   const [panelOpen, setPanelOpen] = useState(true);
   const fullResultsRef = useRef(null);
+  // The note form asked for a measurement on the plan: the form hides while
+  // the engineer clicks two points, then gets the value back.
+  const [measureReq, setMeasureReq] = useState(null);
+  // Jump the viewer to a section (new object each time).
+  const [focusReq, setFocusReq] = useState(null);
+  const focusOn = (a) => setFocusReq({ annotation: a });
 
   useEffect(() => {
     listAnnotations(plan.id)
@@ -85,6 +91,7 @@ export default function PlanReviewPage({ plan, onBack }) {
       setAnnotations((list) => [...list, row]);
       setSelected(row);
       setPending(null);
+      setMeasureReq(null);
       setMode('pan'); // one highlight per "Start highlight"; the new section is selected
     } catch (e) {
       setError(`Could not save note: ${e.message ?? e}`);
@@ -159,6 +166,9 @@ export default function PlanReviewPage({ plan, onBack }) {
             mode={mode}
             onModeChange={setMode}
             layoutKey={panelOpen}
+            pendingPoints={pending?.points}
+            measureRequest={measureReq}
+            focusRequest={focusReq}
             toolbarExtra={(
               <button
                 type="button"
@@ -174,7 +184,9 @@ export default function PlanReviewPage({ plan, onBack }) {
               <PlanSidePanel
                 annotations={annotations}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={(a) => { setSelected(a); focusOn(a); }}
+                onFocus={focusOn}
+                plan={plan}
                 onDelete={handleDelete}
                 riskById={riskById}
                 sectionAssets={selected ? sectionAssets[selected.id] : undefined}
@@ -219,7 +231,12 @@ export default function PlanReviewPage({ plan, onBack }) {
         <AssetNoteForm
           saving={saving}
           onSave={handleSaveNote}
-          onCancel={() => setPending(null)}
+          onCancel={() => { setPending(null); setMeasureReq(null); }}
+          hidden={!!measureReq}
+          onRequestMeasure={(done) => setMeasureReq({
+            onResult: (m) => { done(m); setMeasureReq(null); },
+            onCancel: () => setMeasureReq(null),
+          })}
         />
       )}
     </div>

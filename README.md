@@ -141,6 +141,27 @@ larger pipes with less clearance than smaller ones). Use
   for the service types involved is under a collapsed "Other references". Filter
   by asset, owner and activity.
 
+## Close-ups and measuring on the plan
+
+- **Close-ups.** Each highlighted section is cut out of its plan page and shown
+  zoomed in: in the side panel (click it to jump to the section on the plan) and
+  beside each section in the PDF report. The report's overview shows each plan
+  page that has sections, with the right numbering.
+- **Drawing scale** (toolbar → *Set scale*), per plan page:
+  - *From the drawing's scale*, e.g. `1:500`. PDFs give their own sheet size;
+    for images pick the sheet (A0–A4) the scale refers to.
+  - *Calibrate from a known distance*: click two points a known distance apart
+    and enter it. Use this for BYDA plans, which are often not to scale.
+  Scales are saved in the browser (localStorage), not in the database.
+- **Measure** (toolbar): click two points to read the distance.
+- **Measured separation** (note form, per nearby service running alongside, and
+  for trees / footings): *Measure on plan* hides the form while you click the
+  proposed line and the existing service, or type the value. It is saved with the
+  section (`existing[].measured_h`: `mm`, `method` plan/manual, points, page,
+  scale) and compared with the governing horizontal clearance: below it, the
+  pair is flagged *Measured below requirement* and its risk is raised to at
+  least HIGH. Measurements are between drawn lines and are approximate.
+
 ## Project structure
 
 - `index.html` — app entry HTML

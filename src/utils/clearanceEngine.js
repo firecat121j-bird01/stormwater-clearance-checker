@@ -140,7 +140,42 @@ export function authorityForKey(key) {
 
 // One proposed-vs-existing pair. `entry` is the saved existing entry
 // ({ existing_key, orientation, position, tree, foundation }).
+// Horizontal separation measured on the plan (entry.measured_h = { mm, ... }),
+// compared with the governing horizontal clearance. Crossings and connections
+// have no horizontal separation to measure.
+export function measurementCheck(pair) {
+  const m = pair.entry?.measured_h;
+  const mm = Number(m?.mm);
+  if (!m || !Number.isFinite(mm)) return null;
+  const req = pair.governing?.h;
+  const orient = pair.entry?.orientation;
+  if (orient === 'perpendicular' || orient === 'skew' || orient === 'connection') {
+    return { mm, required: null, status: 'na' };
+  }
+  if (typeof req !== 'number' || !Number.isFinite(req)) return { mm, required: null, status: 'no_requirement' };
+  return { mm, required: req, status: mm >= req ? 'ok' : 'fail', shortfall: Math.max(0, req - mm) };
+}
+
+const fmtM = (mm) => `${(mm / 1000).toFixed(2)} m`;
+
+function withMeasurement(pair) {
+  const check = measurementCheck(pair);
+  if (!check) return pair;
+  pair.measured = check;
+  if (check.status === 'fail') {
+    if (ORDER.indexOf(pair.risk.level) < ORDER.indexOf('high')) pair.risk.level = 'high';
+    pair.risk.factors.push(`Measured on plan: ${fmtM(check.mm)} horizontal separation, below the required ${fmtM(check.required)} (short by ${fmtM(check.shortfall)}). Risk raised to at least HIGH — redesign, or confirm the clear distance by survey or potholing.`);
+  } else if (check.status === 'ok') {
+    pair.risk.factors.push(`Measured on plan: ${fmtM(check.mm)} horizontal separation, meets the required ${fmtM(check.required)}. Plan measurements are approximate — confirm on site.`);
+  }
+  return pair;
+}
+
 export function assessPair(proposedKey, entry) {
+  return withMeasurement(assessPairBase(proposedKey, entry));
+}
+
+function assessPairBase(proposedKey, entry) {
   const key = entry.existing_key;
   // Asset owner picked in the form (null for notes saved before owners existed).
   // The authority filter groups by owner when one was picked.

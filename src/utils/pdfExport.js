@@ -13,6 +13,8 @@ import { labelForKey, assessSection } from './clearanceEngine';
 import { citeText, versionText, refTypeLabel, isUnofficialUrl } from './sources';
 import { excavationForSection, ASSET_GROUPS } from './excavationGuide';
 import { ownerName } from '../data/assetOwners';
+import { getPageImage, cropHighlight } from './planPages';
+import { measurementsFor } from '../components/HighlightCloseUp';
 
 const PAGE_W = 210;
 const PAGE_H = 297;
@@ -72,7 +74,7 @@ function pointsOf(a) {
   return [];
 }
 
-async function planWithHighlights(imgSrc, annotations, highlightId) {
+async function planWithHighlights(imgSrc, annotations, highlightId, numbers) {
   const img = await loadImage(imgSrc);
   const canvas = document.createElement('canvas');
   canvas.width = img.naturalWidth;
@@ -111,7 +113,7 @@ async function planWithHighlights(imgSrc, annotations, highlightId) {
     ctx.font = `bold ${rad * 1.3}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(i + 1), bx, by);
+    ctx.fillText(String(numbers?.[i] ?? i + 1), bx, by);
     ctx.restore();
   });
   return { dataUrl: canvas.toDataURL('image/png'), w: canvas.width, h: canvas.height };
@@ -206,23 +208,29 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
   doc.line(MARGIN, y, PAGE_W - MARGIN, y);
   y += 6;
 
-  // ---- Plan with all numbered sections ----
-  if (planImgSrc) {
+  // ---- Plan overview: each page that has sections, with its numbered sections ----
+  const planPages = [...new Set(list.map((a) => a.page ?? 1))].sort((p1, p2) => p1 - p2);
+  for (const pg of planPages) {
+    const onPage = list.filter((a) => (a.page ?? 1) === pg);
+    const numbers = onPage.map((a) => list.indexOf(a) + 1);
     try {
-      const { dataUrl, w, h } = await planWithHighlights(planImgSrc, list, null);
+      const src = plan ? (await getPageImage(plan, pg)).dataUrl : planImgSrc;
+      const { dataUrl, w, h } = await planWithHighlights(src, onPage, null, numbers);
       const maxH = 112;
+      if (y + 40 > PAGE_H - 18) { doc.addPage(); y = MARGIN; }
       let imgW = CONTENT_W;
       let imgH = (h / w) * imgW;
       if (imgH > maxH) { imgH = maxH; imgW = (w / h) * imgH; }
+      if (y + imgH + 10 > PAGE_H - 12) { doc.addPage(); y = MARGIN; }
       doc.addImage(dataUrl, 'PNG', MARGIN + (CONTENT_W - imgW) / 2, y, imgW, imgH);
       y += imgH + 4;
       doc.setFontSize(7.5);
       doc.setTextColor(120, 130, 140);
-      doc.text(T('Numbered sections correspond to the details below.'), PAGE_W / 2, y, { align: 'center' });
+      doc.text(T(`${planPages.length > 1 || pg > 1 ? `Plan page ${pg}: ` : ''}numbered sections correspond to the details below.`), PAGE_W / 2, y, { align: 'center' });
       y += 6;
     } catch {
       doc.setFontSize(8); doc.setTextColor(150, 0, 0);
-      doc.text(T('(Plan image could not be embedded.)'), MARGIN, y); y += 6;
+      doc.text(T(`(Plan page ${pg} could not be embedded.)`), MARGIN, y); y += 6;
     }
   }
 
@@ -252,6 +260,28 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
       doc.text(T(`Proposed asset owner / authority: ${ownerName(annotation.proposed_authority)}`), MARGIN, y);
       y += 5;
     }
+
+    // Close-up of the highlighted area, with measured separations.
+    try {
+      const pageImg = plan ? await getPageImage(plan, annotation.page ?? 1) : null;
+      if (pageImg) {
+        const crop = await cropHighlight(pageImg.dataUrl, annotation, {
+          measurements: measurementsFor(annotation), maxPx: 1200,
+        });
+        const maxH = 72;
+        let imgW = CONTENT_W;
+        let imgH = (crop.h / crop.w) * imgW;
+        if (imgH > maxH) { imgH = maxH; imgW = (crop.w / crop.h) * imgH; }
+        doc.addImage(crop.dataUrl, 'PNG', MARGIN + (CONTENT_W - imgW) / 2, y, imgW, imgH);
+        doc.setDrawColor(207, 214, 220);
+        doc.rect(MARGIN + (CONTENT_W - imgW) / 2, y, imgW, imgH);
+        y += imgH + 3.5;
+        doc.setFontSize(7);
+        doc.setTextColor(120, 130, 140);
+        doc.text(T(`Close-up of the highlighted area${(annotation.page ?? 1) > 1 ? ` (plan page ${annotation.page})` : ''}.`), PAGE_W / 2, y, { align: 'center' });
+        y += 5;
+      }
+    } catch { /* close-up is optional */ }
 
     // 1. Section view — the main point
     const secImg = sectionImages?.[annotation.id];
@@ -314,6 +344,26 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     });
     y = drawTable(doc, cols, rows, y);
     y += 3;
+
+    // Separations measured on the plan (or entered), checked against the requirement.
+    const measured = assessment.pairs.filter((p) => p.measured && (p.measured.status === 'ok' || p.measured.status === 'fail'));
+    if (measured.length) {
+      y = sectionHeading(doc, 'Measured separations', y);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.4);
+      for (const p of measured) {
+        const m = p.measured, mh = p.entry.measured_h ?? {};
+        const how = mh.method === 'plan' ? `measured on the plan, scale ${mh.scale}` : 'entered by the engineer';
+        const ok = m.status === 'ok';
+        doc.setTextColor(...(ok ? [29, 122, 58] : [194, 37, 37]));
+        y = wrapText(doc, `${ok ? 'MEETS' : 'DOES NOT MEET'} - ${labelForKey(p.key)}${p.owner ? ` / ${p.owner.name}` : ''}: ${(m.mm / 1000).toFixed(2)} m horizontal (${how}); required ${(m.required / 1000).toFixed(2)} m${ok ? '' : `, short by ${(m.shortfall / 1000).toFixed(2)} m`}.`, MARGIN, y, CONTENT_W, 3.4);
+        y += 0.6;
+      }
+      doc.setFontSize(6.6);
+      doc.setTextColor(120, 130, 140);
+      y = wrapText(doc, 'Plan measurements are between drawn lines and depend on the drawing scale; they are approximate. Confirm clear distances by survey or potholing before construction.', MARGIN, y, CONTENT_W, 3.1);
+      y += 3;
+    }
 
     // Section-view clashes and the authority rules behind each pair.
     const clashes = assessment.model.conflicts;

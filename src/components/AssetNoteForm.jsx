@@ -132,12 +132,55 @@ const ORIENTATIONS = [
   { value: 'connection', label: '⤙ Connects into it', onlyFor: 'stormwater' },
 ];
 const isCrossing = (o) => o === 'perpendicular' || o === 'skew';
+// A horizontal separation can be measured for services alongside the trench
+// and for trees / footings; crossings and connections have none.
+const canMeasure = (r) => r.key && (isFeatureKey(r.key) || (!isCrossing(r.orientation) && r.orientation !== 'connection'));
+
+function SeparationField({ row, onChange, onMeasure }) {
+  const m = row.measured_h;
+  const text = row.sepText ?? (m ? (m.mm / 1000).toFixed(2) : '');
+  return (
+    <div className="form-field sep-field">
+      <span className="form-field__label">
+        {isFeatureKey(row.key) ? 'Distance to the trench, on plan (m)' : 'Horizontal separation on plan (m)'}
+        <span className="sep-field__opt"> — optional</span>
+      </span>
+      <div className="sep-field__row">
+        <input
+          type="number" inputMode="decimal" min="0" step="0.01"
+          value={text}
+          placeholder="e.g. 0.60"
+          aria-label="Measured horizontal separation in metres"
+          onChange={(e) => {
+            const v = e.target.value;
+            const n = parseFloat(v);
+            onChange({
+              ...row,
+              sepText: v,
+              measured_h: Number.isFinite(n) && n >= 0 ? { mm: Math.round(n * 1000), method: 'manual' } : null,
+            });
+          }}
+        />
+        {onMeasure && (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onMeasure}>
+            📏 Measure on plan
+          </button>
+        )}
+      </div>
+      <span className="form-field__hint">
+        {m?.method === 'plan' ? `Measured on the plan (scale ${m.scale}). ` : ''}
+        Distance between the drawn lines, checked against the required horizontal clearance.
+        Plan measurements are approximate — confirm on site.
+      </span>
+    </div>
+  );
+}
 const angleOk = (v) => {
   const n = parseFloat(v);
   return Number.isFinite(n) && n > 0 && n < 90;
 };
 
-export default function AssetNoteForm({ onSave, onCancel, saving }) {
+export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequestMeasure }) {
   const [propType, setPropType] = useState('');
   const [propKey, setPropKey] = useState('');
   const [propOwner, setPropOwner] = useState('');
@@ -172,11 +215,12 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
         ...(r.orientation === 'skew' && !isFeatureKey(r.key) ? { skew_angle_deg: parseFloat(r.skew_angle_deg) } : {}),
         ...(r.key === 'tree' ? { tree: r.tree ?? {} } : {}),
         ...(r.key === 'foundation' ? { foundation: r.foundation ?? {} } : {}),
+        ...(canMeasure(r) && r.measured_h ? { measured_h: r.measured_h } : {}),
       })),
     });
 
   return (
-    <div className="note-form-backdrop" onClick={onCancel}>
+    <div className={`note-form-backdrop ${hidden ? 'note-form-backdrop--hidden' : ''}`} onClick={onCancel}>
       <div className="note-form" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Asset note">
         <div className="note-form__head">
           <h3>Log the interaction</h3>
@@ -288,6 +332,16 @@ export default function AssetNoteForm({ onSave, onCancel, saving }) {
                 </select>
               </label>
               </>)}
+
+              {canMeasure(row) && (
+                <SeparationField
+                  row={row}
+                  onChange={(next) => updateRow(i, next)}
+                  onMeasure={onRequestMeasure && (() => onRequestMeasure((m) => setRows((rs) => rs.map(
+                    (r, idx) => (idx === i ? { ...r, measured_h: m, sepText: (m.mm / 1000).toFixed(2) } : r),
+                  ))))}
+                />
+              )}
             </div>
           ))}
 
