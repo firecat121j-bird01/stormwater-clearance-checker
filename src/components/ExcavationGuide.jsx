@@ -25,7 +25,22 @@ function groupFor(it) {
   return GROUPS.find(g=>it.assets.includes(g.id))?.id ?? 'other';
 }
 const assetText = it => it.assets.map(a=>labelFor(ASSET_GROUPS,a)).join(', ');
-function RequirementRows({ items, sourceIndex, prefix, optional = false }) {
+function GuideCard({id,title,collapsed,onToggle,children,alwaysVisible,summary}) {
+  return <section className={'eg-card'+(collapsed?' eg-card--collapsed':'')} id={id}>
+    <header className="eg-card__heading">
+      <h3 id={id+'-heading'}>{title}</h3>
+      <button type="button" className="btn btn--ghost btn--sm eg-card__toggle"
+        aria-expanded={!collapsed} aria-controls={id+'-body'}
+        aria-label={(collapsed?'Show ':'Hide ')+title} onClick={onToggle}>
+        <span aria-hidden="true">{collapsed?'▾':'▴'}</span> {collapsed?'Show':'Hide'}
+      </button>
+    </header>
+    {collapsed && summary && <p className="eg-meta eg-card__collapsed-summary">{summary}</p>}
+    <div id={id+'-body'} hidden={collapsed} aria-labelledby={id+'-heading'}>{children}</div>
+    {alwaysVisible}
+  </section>;
+}
+function RequirementRows({ items, sourceIndex, prefix, optional = false, onReference }) {
   return <div className="eg-rules">
     {items.map(it => {
       const ref = it.source && sourceIndex.get(it.source.id);
@@ -37,7 +52,7 @@ function RequirementRows({ items, sourceIndex, prefix, optional = false }) {
         {it.notes && <p className="eg-notes">{it.notes}</p>}
         {it.flag && <p className="exc-flag" role="note">{it.flag}</p>}
         <div className="eg-meta">
-          {ref ? <a href={`#${prefix}-ref-${ref}`}>[{ref}] {it.clause || 'Clause not recorded'}</a> : 'No source recorded'}
+          {ref ? <a href={`#${prefix}-ref-${ref}`} onClick={e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();onReference(ref);}}}>[{ref}] {it.clause || 'Clause not recorded'}</a> : 'No source recorded'}
           {optional && <span> · Applicability not established</span>}
         </div>
         {it.alsoListedAs?.length > 0 && <details className="eg-aliases">
@@ -55,6 +70,13 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
   const [ownerF,setOwnerF] = useState(()=>new Set());
   const [activity,setActivity] = useState('');
   const [active,setActive] = useState('key');
+  const [collapsed,setCollapsed]=useState(()=>new Set());
+  const [scrollTarget,setScrollTarget]=useState(null);
+  const toggle=id=>setCollapsed(prev=>{const next=new Set(prev);if(next.has(id))next.delete(id);else next.add(id);return next;});
+  const cardProps=id=>({id:prefix+'-'+id,collapsed:collapsed.has(id),onToggle:()=>toggle(id)});
+  useEffect(()=>{
+    if(scrollTarget)document.getElementById(prefix+'-'+scrollTarget.id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  },[prefix,scrollTarget]);
   const {relevant,other,missing,unverified} = useMemo(()=>excavationForSection(proposedKey,existing),[proposedKey,existing]);
   const counts = useMemo(()=>{
     const asset={},owner={},activity={};
@@ -88,16 +110,22 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
     update();window.addEventListener('scroll',update,{passive:true});
     return()=>window.removeEventListener('scroll',update);
   },[prefix,ids]);
-  const jump=id=>{
+  const jump=(id,target=id)=>{
     setActive(id);
-    document.getElementById(prefix+'-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});
+    setCollapsed(prev=>{if(!prev.has(id))return prev;const next=new Set(prev);next.delete(id);return next;});
+    setScrollTarget({id:target});
   };
-  const rowProps={sourceIndex,prefix};
+  const rowProps={sourceIndex,prefix,onReference:ref=>jump('references','ref-'+ref)};
   return <div className="eg-layout" id={prefix+'-top'}>
     <main className="eg-content">
       <h2 className="eg-title">Excavation guide</h2>
-      <section className="eg-card" id={prefix+'-key'}>
-        <h3>Key requirements</h3>
+      <GuideCard {...cardProps('key')} title="Key requirements"
+        summary={shown.length+' applicable recorded requirements displayed'+(hidden.length?'; '+hidden.length+' hidden by filters':'')+'. Expand to view separation, activities and filters.'}
+        alwaysVisible={<>
+        {missing.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{missing.map(g=>labelFor(ASSET_GROUPS,g)).join(', ')}</strong>. {missing.includes('stormwater')?'Building and foundation guidance for stormwater is available as additional reference where recorded. ':''}Confirm the method with the asset owner or council.</p>}
+        {unverified.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{[...new Set(unverified.map(u=>u.owner.name))].join(', ')}</strong>. Other owners' requirements for the same asset type are shown for reference only. Confirm the actual owner's requirements.</p>}
+
+        </>}>
         <p className="eg-meta">Preliminary reference for the selected interaction. Confirm current authority requirements, asset location and work method before construction.</p>
         {summary}
         <div className="eg-activity">
@@ -118,32 +146,27 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
             <ChipFilter label="Owner" selected={ownerF} onChange={setOwnerF} counts={counts.owner} options={Object.keys(counts.owner).sort().map(o=>({value:o,label:o}))}/>
           </div>
         </section>}
-        {missing.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{missing.map(g=>labelFor(ASSET_GROUPS,g)).join(', ')}</strong>. {missing.includes('stormwater')?'Building and foundation guidance for stormwater is available as additional reference where recorded. ':''}Confirm the method with the asset owner or council.</p>}
-        {unverified.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{[...new Set(unverified.map(u=>u.owner.name))].join(', ')}</strong>. Other owners' requirements for the same asset type are shown for reference only. Confirm the actual owner's requirements.</p>}
         <p className="eg-meta" role="status">{shown.length} applicable recorded {shown.length===1?'requirement':'requirements'} displayed{hidden.length?'; '+hidden.length+' hidden by filters':''}. {merged>0?merged+' repeated dataset rows merged.':''}</p>
         {relevant.length>0 && shown.length===0 && <p className="callout">No requirements match these filters.</p>}
-      </section>
-      <section className="eg-card" id={prefix+'-depth'}>
-        <h3>Nominal depth of cover</h3>
+      </GuideCard>
+      <GuideCard {...cardProps('depth')} title="Nominal depth of cover">
         <p className="eg-meta">Published nominal values for proposed and existing assets, not measured site depths.</p>
         {depthContent}
-      </section>
-      {sections.map(g=><section className="eg-card" id={prefix+'-'+g.id} key={g.id}>
-        <h3>{g.title}</h3>
+      </GuideCard>
+      {sections.map(g=><GuideCard {...cardProps(g.id)} key={g.id} title={g.title}
+        summary={g.items.length+' applicable recorded requirements'+(g.id==='building'&&optionalBuildings.length?'; '+optionalBuildings.length+' additional references':'')}>
         {g.items.length>0 && <RequirementRows items={g.items} {...rowProps}/>}
         {g.id==='building' && optionalBuildings.length>0 && <details className="eg-additional">
           <summary>Additional building and foundation references ({optionalBuildings.length})</summary>
           <p className="eg-meta">Reference only — not established as applicable to this interaction.</p>
           <RequirementRows items={optionalBuildings} optional {...rowProps}/>
         </details>}
-      </section>)}
-      {(optionalOther.length>0 || hidden.length>0) && <section className="eg-card" id={prefix+'-additional'}>
-        <h3>Special conditions / additional references</h3>
+      </GuideCard>)}
+      {(optionalOther.length>0 || hidden.length>0) && <GuideCard {...cardProps('additional')} title="Special conditions / additional references">
         {hidden.length>0 && <details className="eg-additional"><summary>Requirements hidden by filters ({hidden.length})</summary><RequirementRows items={hidden} {...rowProps}/></details>}
         {optionalOther.length>0 && <details className="eg-additional"><summary>Other references ({optionalOther.length})</summary><p className="eg-meta">Proposed asset guidance, other owners or other activities. Applicability must be checked before use.</p><RequirementRows items={optionalOther} optional {...rowProps}/></details>}
-      </section>}
-      <section className="eg-card" id={prefix+'-references'}>
-        <h3>References</h3>
+      </GuideCard>}
+      <GuideCard {...cardProps('references')} title="References" summary={refs.length+' recorded excavation source documents'}>
         <p className="eg-meta">Excavation documents listed once; individual requirements retain their clause and source number. Separation and depth citations remain in their respective sections.</p>
         {refs.length===0 && <p>No excavation source documents recorded.</p>}
         <ol className="eg-ref-list">{refs.map((src,i)=><li id={prefix+'-ref-'+(i+1)} key={src.id}>
@@ -152,7 +175,7 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
           {!src.url && <span className="src-warn"> · no link recorded</span>}
           {isUnofficialUrl(src.url) && <span className="src-warn"> · unofficial link — verify against owner source</span>}
         </li>)}</ol>
-      </section>
+      </GuideCard>
     </main>
     <aside className="eg-sidebar" aria-label="Excavation guide navigation">
       {reportControls && <div className="eg-side-card">

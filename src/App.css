@@ -1970,3 +1970,13 @@ a { color: #277BAA; }
 .eg-visible-filters .chip--on { border-color:var(--ink); font-weight:600; }
 .eg-visible-filters .chip__count { font-family:var(--font-display); font-size:12px; }
 .eg-visible-filters .btn:disabled { opacity:.55; cursor:default; }
+
+/* Independent Hide/Show controls for excavation guide cards. */
+.eg-card__heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.eg-card .eg-card__heading h3 { margin:0; min-width:0; }
+.eg-card__toggle { flex-shrink:0; display:inline-flex; align-items:center; gap:6px; color:var(--ink); background:var(--sheet); border:1px solid #9CB6D0; font-size:13px; padding:5px 11px; min-height:32px; }
+.eg-card__toggle:hover { background:#EDF3FA; }
+.eg-card__toggle:focus-visible { outline:2px solid #277BAA; outline-offset:2px; }
+.eg-card--collapsed .eg-card__heading { margin-bottom:0; }
+.eg-card__collapsed-summary { margin-top:8px; }
+.eg-card > div[hidden] { display:none !important; }
