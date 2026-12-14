@@ -237,3 +237,12 @@ The project/revision library is enabled in local demo mode (no Supabase environm
 - Test auto four corners, invalid shape, custom polygons, pan/zoom and undo/cancel at multiple zoom levels.
 - In demo mode: create a named project, upload Rev A, save a check and reload the same origin, upload Rev B and verify it has no inherited checks, then open Rev A read-only.
 - Verify source data and engineering calculations against current main. Do not treat historical results as valid for new drawing revisions.
+
+
+### Edit and delete saved sections
+
+Each editable section has an Edit button and a delete confirmation dialog. Edits update the existing annotation ID; the plan, polygon, page and creation date are unchanged. Changing asset/interaction details resets cross-section placements when their identity/geometry is no longer reliable. Recheck measurements and placements before report export. Historical revisions remain read-only.
+
+Local demo mode supports edits through IndexedDB. Cloud edits use a normal Supabase UPDATE constrained by section and plan ID; the original setup.sql does not grant UPDATE or establish an update policy. The database administrator must configure appropriate authenticated, authorised update access before this works on a cloud database without existing update permission. This change does not grant public UPDATE, alter production policies, or delete/reinsert records to bypass them.
+
+Acceptance checks: cancel deletion; confirm deletion of one disposable test section only; verify other sections and plan unchanged. Edit only a note and retain geometry, measurements and placements; edit asset/interaction and recheck reset placements; test save failure without discarding original inputs. Test local and authorised cloud storage separately.

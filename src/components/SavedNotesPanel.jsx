@@ -14,6 +14,7 @@ export default function SavedNotesPanel({
   selectedId,
   onSelect,
   onDelete,
+  onEdit,
   riskById,
   onStartHighlight, // optional: switches the plan to Highlight mode
   highlighting, // true while Highlight mode is on
@@ -59,11 +60,13 @@ export default function SavedNotesPanel({
               </span>
               <RiskBadge level={riskById?.[a.id]} compact />
             </button>
-            {onDelete && <button
+            {onEdit && <button type="button" className="notes-panel__edit"
+              onClick={()=>onEdit(a)} title={`Edit section ${i+1}`} aria-label={`Edit section ${i+1}`}>Edit</button>}
+            {onDelete && <button type="button"
               className="notes-panel__delete"
               onClick={() => onDelete(a)}
-              title="Delete note"
-              aria-label="Delete note"
+              title={`Delete section ${i+1}`}
+              aria-label={`Delete section ${i+1}`}
             >
               ×
             </button>}
