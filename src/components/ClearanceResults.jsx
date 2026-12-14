@@ -226,7 +226,7 @@ function SourceLink({ source, register }) {
   );
 }
 
-export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange }) {
+export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, referenceOnly = false, reportControls }) {
   const [tab, setTab] = useState('clearances');
   const [authFilter, setAuthFilter] = useState(() => new Set());
   const [posFilter, setPosFilter] = useState(() => new Set());
@@ -341,14 +341,14 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         >
           Excavation guide
         </button>
-        <button
+        {!referenceOnly && <button
           role="tab"
           aria-selected={tab === 'section'}
           className={`tab ${tab === 'section' ? 'tab--on' : ''}`}
           onClick={() => setTab('section')}
         >
           Section view
-        </button>
+        </button>}
       </div>
 
       {tab === 'clearances' && (
@@ -564,10 +564,32 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
 
       {tab === 'excavation' && (
         <div className="tab-panel">
-          <h3 className="section-title">
-            Nominal depth of cover
-            <span className="section-title__sub">proposed &amp; existing assets</span>
-          </h3>
+          <ExcavationGuide proposedKey={proposedKey} existing={group.existing ?? []} reportControls={reportControls}
+            summary={<div className="eg-separation">
+              <h4>Minimum separation summary</h4>
+              <p className="eg-meta">Separation is not the same as minimum powered excavation distance.</p>
+              {pairs.length===0 && <p>No nearby service recorded.</p>}
+              {pairs.map((p,i)=><div className="eg-separation__item" key={i}>
+                <div className="eg-separation__row">
+                  <div><strong>{labelForKey(p.key)}</strong><div className="eg-meta">{relText(p) || 'Interaction not specified'} {p.owner && <> · <OwnerTag p={p}/></>}</div></div>
+                  <strong>{p.governing.status==='connection'?'Junction — n/a':`${fmt(p.governing.h)} H / ${fmt(p.governing.v)} V`}</strong>
+                  <RiskBadge level={p.risk.level} compact/>
+                </div>
+                <details className="eg-separation__details">
+                  <summary>View details: source, conditions and reference basis</summary>
+                  <p><strong>Reference basis:</strong> {basisOf(p).text}</p>
+                  {p.governing.status==='tbn' && <p className="callout callout--warn">TBN — to be negotiated with the asset owner.</p>}
+                  {[...new Set([p.governing.hBasis,p.governing.vBasis])].filter(Boolean).map(bs=><p key={bs}>{basisCite(p,bs)}</p>)}
+                  <p><SourceLink source={p.published.source} register={p.published.register}/></p>
+                  {p.published.hNote && <p>Horizontal: {p.published.hNote}</p>}
+                  {p.published.vNote && <p>Vertical: {p.published.vNote}</p>}
+                  {p.published.extra && <p>{p.published.extra.label}: {fmt(p.published.extra.mm)}</p>}
+                  <ul className="factors">{p.risk.factors.map((f,j)=><li key={j}>{f}</li>)}</ul>
+                  <button type="button" className="link-btn" onClick={()=>setTab('clearances')}>Full clearance rules and source comparison</button>
+                </details>
+              </div>)}
+            </div>}
+            depthContent={<>
           <div className="table-wrap">
             <table className="data-table">
               <thead>
@@ -612,11 +634,13 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
             );
           })()}
 
-          <ExcavationGuide proposedKey={proposedKey} existing={group.existing ?? []} />
+
+            </>}
+          />
         </div>
       )}
 
-      {tab === 'section' && (
+      {!referenceOnly && tab === 'section' && (
         <SectionView
           annotation={group}
           assets={sectionAssets}

@@ -221,3 +221,19 @@ larger pipes with less clearance than smaller ones). Use
   appears to come from the SafeWork gas row; it is flagged in the app until checked.
 - Rule JM-03 is mapped to Jemena GAS-9899-GL-CN-001 (the original citation was
   "Jemena network crossing requirements"); confirm.
+
+
+## Integrated UI improvements (Nora)
+
+This integration preserves the current main branch's authority data, measurement and scale tools, measured separation comparisons, close-ups, and PDF export. The new UI adds quick clearance lookup without plan upload, compact upload actions, four-corner automatic highlights (custom polygons still available), and a reorganised excavation guide with source details and section navigation.
+
+The project/revision library is enabled in local demo mode (no Supabase environment variables). IndexedDB retains test drawings and saved input data on the same browser/origin. Earlier session-only uploads cannot be recovered after a reload. Do not upload confidential drawings to a testing instance. The existing Supabase plan list, database schema and cloud workflow are unchanged. Shared revision metadata and immutable historical assessment/report snapshots require an approved database design; historical results are recalculated with current reference data.
+
+### Integration acceptance checks
+- Run npm ci and npm run build; check the existing data validation step.
+- Verify the existing cloud plan list, upload, selection and report workflow in an authorised test environment without using production drawings.
+- Test quick lookup, including unknown asset owner/interaction, source details and excavation filters.
+- Test plan scale selection/calibration, standalone measurements, measured separation from the note form, passing/failing result labels, saved dimension lines, close-up and PDF exports.
+- Test auto four corners, invalid shape, custom polygons, pan/zoom and undo/cancel at multiple zoom levels.
+- In demo mode: create a named project, upload Rev A, save a check and reload the same origin, upload Rev B and verify it has no inherited checks, then open Rev A read-only.
+- Verify source data and engineering calculations against current main. Do not treat historical results as valid for new drawing revisions.

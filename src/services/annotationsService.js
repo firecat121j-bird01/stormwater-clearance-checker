@@ -4,7 +4,7 @@
 
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
-let demoAnnotations = [];
+import { localAll, localPut, localDelete, patchCheck } from './localLibrary';
 
 export async function saveAnnotation(annotation) {
   if (!isSupabaseConfigured) {
@@ -13,7 +13,7 @@ export async function saveAnnotation(annotation) {
       id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
     };
-    demoAnnotations.push(row);
+    await localPut('annotations',row);
     return row;
   }
   let { data, error } = await supabase
@@ -38,7 +38,7 @@ export async function saveAnnotation(annotation) {
 
 export async function listAnnotations(planId) {
   if (!isSupabaseConfigured)
-    return demoAnnotations.filter((a) => a.plan_id === planId);
+    return (await localAll('annotations')).filter(a=>a.plan_id===planId).sort((a,b)=>a.created_at.localeCompare(b.created_at));
   const { data, error } = await supabase
     .from('annotations')
     .select('*')
@@ -50,9 +50,11 @@ export async function listAnnotations(planId) {
 
 export async function deleteAnnotation(id) {
   if (!isSupabaseConfigured) {
-    demoAnnotations = demoAnnotations.filter((a) => a.id !== id);
+    await localDelete('annotations',id);
     return;
   }
   const { error } = await supabase.from('annotations').delete().eq('id', id);
   if (error) throw error;
 }
+export const listLocalChecks=()=>isSupabaseConfigured?Promise.resolve([]):localAll('annotations');
+export async function saveLocalPlacements(id,placements){if(!isSupabaseConfigured)await patchCheck(id,{local_placements:placements});}

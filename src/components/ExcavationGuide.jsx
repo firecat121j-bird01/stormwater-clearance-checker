@@ -1,173 +1,167 @@
-// Excavation tab: the requirements that protect the existing assets in the
-// section, filterable by asset, owner and activity. Repeated rows are merged
-// (see utils/excavationGuide.js). Everything else for the service types in
-// the section stays available, collapsed, under "Other references".
-
-import { useMemo, useState } from 'react';
+// Presentation only: existing excavation engine still determines applicability.
+// Each requirement is displayed once; source register entries are listed once.
+import { useEffect, useMemo, useState, useId } from 'react';
 import ChipFilter, { pass } from './ChipFilter';
-import {
-  ASSET_GROUPS, ACTIVITIES, excavationForSection, EXCAVATION_DUPLICATES,
-} from '../utils/excavationGuide';
+import { ASSET_GROUPS, ACTIVITIES, excavationForSection, EXCAVATION_DUPLICATES } from '../utils/excavationGuide';
 import { citeText, isUnofficialUrl, refTypeLabel } from '../utils/sources';
 import { labelFor } from '../data/dropdownOptions';
+import { labelForKey } from '../utils/clearanceEngine';
 
-const assetText = (it) => it.assets.map((a) => labelFor(ASSET_GROUPS, a)).join(', ');
-
-function ItemTable({ items }) {
-  return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Owner</th>
-            <th>Process</th>
-            <th>Minimum distance / requirement</th>
-            <th>Notes</th>
-            <th>Reference</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((it) => (
-            <tr key={it.id}>
-              <td className="exc-owner">{it.owner}</td>
-              <td>
-                {it.process}
-                <span className="exc-item__src"><br />{assetText(it)} · {labelFor(ACTIVITIES, it.activity)}</span>
-              </td>
-              <td className="strong">{it.requirement || '—'}</td>
-              <td>
-                {it.notes || (it.alsoListedAs || it.flag ? '' : '—')}
-                {it.alsoListedAs && (
-                  <span className="exc-item__src">
-                    {it.notes ? <br /> : null}Also listed as: {it.alsoListedAs.join('; ')} (merged)
-                  </span>
-                )}
-                {it.flag && <span className="exc-flag">{it.flag}</span>}
-              </td>
-              <td className="exc-item__src">
-                {it.source ? citeText(it.source, it.clause) : 'No source recorded'}
-                {it.source && !it.clause && <span className="src-warn"> · clause not recorded</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+const GROUPS = [
+  { id: 'water', title: 'Water excavation' },
+  { id: 'gas', title: 'Gas excavation' },
+  { id: 'sewer', title: 'Sewer excavation' },
+  { id: 'electrical', title: 'Electrical excavation' },
+  { id: 'telecom', title: 'Telecommunications excavation' },
+  { id: 'stormwater', title: 'Stormwater excavation' },
+  { id: 'building', title: 'Building & foundations' },
+  { id: 'tree', title: 'Tree protection' },
+  { id: 'other', title: 'Other asset protection' },
+];
+function groupFor(it) {
+  if (it.activity === 'building_foundation' || it.assets.includes('foundation')) return 'building';
+  if (it.activity === 'tree_protection' || it.assets.includes('tree')) return 'tree';
+  if (it.assets.some(a=>a.startsWith('elec_'))) return 'electrical';
+  return GROUPS.find(g=>it.assets.includes(g.id))?.id ?? 'other';
+}
+const assetText = it => it.assets.map(a=>labelFor(ASSET_GROUPS,a)).join(', ');
+function RequirementRows({ items, sourceIndex, prefix, optional = false }) {
+  return <div className="eg-rules">
+    {items.map(it => {
+      const ref = it.source && sourceIndex.get(it.source.id);
+      return <article className="eg-rule" key={it.id}>
+        <div className="eg-rule__head">
+          <div><h4>{it.process}</h4><p className="eg-meta">{it.owner} · {assetText(it)} · {labelFor(ACTIVITIES,it.activity)}</p></div>
+          <strong className="eg-requirement">{it.requirement || 'Not recorded'}</strong>
+        </div>
+        {it.notes && <p className="eg-notes">{it.notes}</p>}
+        {it.flag && <p className="exc-flag" role="note">{it.flag}</p>}
+        <div className="eg-meta">
+          {ref ? <a href={`#${prefix}-ref-${ref}`}>[{ref}] {it.clause || 'Clause not recorded'}</a> : 'No source recorded'}
+          {optional && <span> · Applicability not established</span>}
+        </div>
+        {it.alsoListedAs?.length > 0 && <details className="eg-aliases">
+          <summary>Also listed as ({it.alsoListedAs.length})</summary>
+          <p>{it.alsoListedAs.join('; ')} — merged in the existing dataset.</p>
+        </details>}
+      </article>;
+    })}
+  </div>;
 }
 
-export default function ExcavationGuide({ proposedKey, existing }) {
-  const [assetF, setAssetF] = useState(() => new Set());
-  const [ownerF, setOwnerF] = useState(() => new Set());
-  const [activityF, setActivityF] = useState(() => new Set());
-
-  const { relevant, other, missing, unverified } = useMemo(
-    () => excavationForSection(proposedKey, existing),
-    [proposedKey, existing],
-  );
-
-  const counts = useMemo(() => {
-    const asset = {}; const owner = {}; const activity = {};
-    const add = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
-    for (const it of relevant) {
-      it.assets.forEach((a) => add(asset, a));
-      add(owner, it.owner);
-      add(activity, it.activity);
-    }
-    return { asset, owner, activity };
-  }, [relevant]);
-
-  const matches = (it) => (assetF.size === 0 || it.assets.some((a) => assetF.has(a)))
-    && pass(ownerF, it.owner) && pass(activityF, it.activity);
-  const shown = relevant.filter(matches);
-  const hiddenByFilters = relevant.filter((it) => !matches(it));
-  const filtersOn = assetF.size + ownerF.size + activityF.size > 0;
-  const merged = EXCAVATION_DUPLICATES.filter((d) => shown.some((it) => it.id === d.keptId)).length;
-
-  // Reference pack: each document behind the listed items once, with version.
-  const refs = [...new Map(shown.filter((it) => it.source).map((it) => [it.source.id, it.source])).values()];
-
-  return (
-    <>
-      <h3 className="section-title">
-        Excavation requirements
-        <span className="section-title__sub">for the existing assets in this section</span>
-      </h3>
-      {relevant.length > 0 && (
-        <div className="filters">
-          <ChipFilter label="Asset" selected={assetF} onChange={setAssetF} counts={counts.asset}
-            options={ASSET_GROUPS.filter((o) => counts.asset[o.value])} />
-          <ChipFilter label="Owner" selected={ownerF} onChange={setOwnerF} counts={counts.owner}
-            options={Object.keys(counts.owner).sort().map((o) => ({ value: o, label: o }))} />
-          <ChipFilter label="Activity" selected={activityF} onChange={setActivityF} counts={counts.activity}
-            options={ACTIVITIES.filter((o) => counts.activity[o.value])} />
-          {filtersOn && (
-            <button type="button" className="filters__clear"
-              onClick={() => { setAssetF(new Set()); setOwnerF(new Set()); setActivityF(new Set()); }}>
-              Clear filters
-            </button>
-          )}
+export default function ExcavationGuide({ proposedKey, existing, summary, depthContent, reportControls }) {
+  const prefix = 'exc-' + useId().replace(/:/g,'');
+  const [assetF,setAssetF] = useState(()=>new Set());
+  const [ownerF,setOwnerF] = useState(()=>new Set());
+  const [activity,setActivity] = useState('');
+  const [active,setActive] = useState('key');
+  const {relevant,other,missing,unverified} = useMemo(()=>excavationForSection(proposedKey,existing),[proposedKey,existing]);
+  const counts = useMemo(()=>{
+    const asset={},owner={},activity={};
+    const add=(o,k)=>{o[k]=(o[k]??0)+1;};
+    for(const it of relevant){it.assets.forEach(a=>add(asset,a));add(owner,it.owner);add(activity,it.activity);}
+    return {asset,owner,activity};
+  },[relevant]);
+  const matches = it => (!assetF.size || it.assets.some(a=>assetF.has(a))) && pass(ownerF,it.owner) && (!activity || it.activity===activity);
+  const shown=relevant.filter(matches);
+  const hidden=relevant.filter(it=>!matches(it));
+  const optionalBuildings=other.filter(it=>groupFor(it)==='building');
+  const optionalOther=other.filter(it=>groupFor(it)!=='building');
+  const sections=GROUPS.map(g=>({...g,items:shown.filter(it=>groupFor(it)===g.id)}))
+    .filter(g=>g.items.length || (g.id==='building' && optionalBuildings.length));
+  const filtersOn=!!(assetF.size+ownerF.size || activity);
+  const merged=EXCAVATION_DUPLICATES.filter(d=>shown.some(it=>it.id===d.keptId)).length;
+  const refs=[...new Map([...relevant,...other].filter(it=>it.source).map(it=>[it.source.id,it.source])).values()];
+  const sourceIndex=new Map(refs.map((s,i)=>[s.id,i+1]));
+  const nav=[{id:'key',title:'Key requirements'},{id:'depth',title:'Depth of cover'},...sections,
+    ...((optionalOther.length||hidden.length)?[{id:'additional',title:'Additional references'}]:[]),{id:'references',title:'References'}];
+  const ids=nav.map(n=>n.id).join('|');
+  useEffect(()=>{
+    const update=()=>{
+      let current='key';
+      for(const id of ids.split('|')){
+        const el=document.getElementById(prefix+'-'+id);
+        if(el && el.getBoundingClientRect().top<=130)current=id;
+      }
+      setActive(current);
+    };
+    update();window.addEventListener('scroll',update,{passive:true});
+    return()=>window.removeEventListener('scroll',update);
+  },[prefix,ids]);
+  const jump=id=>{
+    setActive(id);
+    document.getElementById(prefix+'-'+id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+  const rowProps={sourceIndex,prefix};
+  return <div className="eg-layout" id={prefix+'-top'}>
+    <main className="eg-content">
+      <h2 className="eg-title">Excavation guide</h2>
+      <section className="eg-card" id={prefix+'-key'}>
+        <h3>Key requirements</h3>
+        <p className="eg-meta">Preliminary reference for the selected interaction. Confirm current authority requirements, asset location and work method before construction.</p>
+        {summary}
+        <div className="eg-activity">
+          <label htmlFor={prefix+'-activity'}>Construction activity</label>
+          <select id={prefix+'-activity'} value={activity} onChange={e=>setActivity(e.target.value)}>
+            <option value="">All applicable activities</option>
+            {ACTIVITIES.filter(o=>counts.activity[o.value]).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
         </div>
-      )}
-
-      {missing.length > 0 && (
-        <p className="callout callout--warn">
-          No excavation requirements are recorded for{' '}
-          <strong>{missing.map((g) => labelFor(ASSET_GROUPS, g)).join(', ')}</strong>
-          {missing.includes('stormwater') ? ' (Sydney Water only publishes building and foundation guidance for stormwater, listed under Other references)' : ''}.
-          Use the clearances tab and confirm the method with the asset owner or council.
-        </p>
-      )}
-
-      {unverified.length > 0 && (
-        <p className="callout callout--warn">
-          No excavation requirements are recorded for{' '}
-          <strong>{[...new Set(unverified.map((u) => u.owner.name))].join(', ')}</strong>. The rows
-          below are other owners&apos; requirements for the same asset type, shown for reference —
-          confirm the owner&apos;s own requirements.
-        </p>
-      )}
-
-      {shown.length > 0 && <ItemTable items={shown} />}
-      {relevant.length > 0 && shown.length === 0 && (
-        <p className="filters__none">No requirements match these filters.</p>
-      )}
-      {merged > 0 && (
-        <p className="exc-dupes">
-          {merged} repeated {merged === 1 ? 'row was' : 'rows were'} merged into the rows above
-          (marked &quot;Also listed as&quot;).
-        </p>
-      )}
-
-      {refs.length > 0 && (
-        <>
-          <div className="group-h">References</div>
-          <ul className="ref-pack">
-            {refs.map((src) => (
-              <li key={src.id}>
-                {src.url ? <a href={src.url} target="_blank" rel="noreferrer">{citeText(src)}</a> : citeText(src)}
-                {' '}— {refTypeLabel(src.reference_type)}
-                {!src.url && <span className="src-warn"> · no link recorded</span>}
-                {isUnofficialUrl(src.url) && <span className="src-warn"> · unofficial link, replace with the owner&apos;s URL</span>}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {(other.length > 0 || hiddenByFilters.length > 0) && (
-        <details className="exc-other">
-          <summary>
-            Other references ({other.length + hiddenByFilters.length}
-            {hiddenByFilters.length ? `, ${hiddenByFilters.length} hidden by filters` : ''})
-          </summary>
-          <p className="exc-item__src">
-            Requirements for the proposed service type, building and foundation guidance
-            (shown above only when a foundation is in the section), other owners' requirements, and rows hidden by filters.
-          </p>
-          <ItemTable items={[...hiddenByFilters, ...other]} />
-        </details>
-      )}
-    </>
-  );
+        {relevant.length>0 && <details className="eg-filter-details">
+          <summary>Filter by asset and authority</summary>
+          <div className="filters">
+            <ChipFilter label="Asset" selected={assetF} onChange={setAssetF} counts={counts.asset} options={ASSET_GROUPS.filter(o=>counts.asset[o.value])}/>
+            <ChipFilter label="Owner" selected={ownerF} onChange={setOwnerF} counts={counts.owner} options={Object.keys(counts.owner).sort().map(o=>({value:o,label:o}))}/>
+          </div>
+        </details>}
+        {filtersOn && <button type="button" className="link-btn" onClick={()=>{setAssetF(new Set());setOwnerF(new Set());setActivity('');}}>Clear filters</button>}
+        {missing.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{missing.map(g=>labelFor(ASSET_GROUPS,g)).join(', ')}</strong>. {missing.includes('stormwater')?'Building and foundation guidance for stormwater is available as additional reference where recorded. ':''}Confirm the method with the asset owner or council.</p>}
+        {unverified.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{[...new Set(unverified.map(u=>u.owner.name))].join(', ')}</strong>. Other owners' requirements for the same asset type are shown for reference only. Confirm the actual owner's requirements.</p>}
+        <p className="eg-meta">{shown.length} applicable recorded {shown.length===1?'requirement':'requirements'} displayed{hidden.length?'; '+hidden.length+' hidden by filters':''}. {merged>0?merged+' repeated dataset rows merged.':''}</p>
+        {relevant.length>0 && shown.length===0 && <p className="callout">No requirements match these filters.</p>}
+      </section>
+      <section className="eg-card" id={prefix+'-depth'}>
+        <h3>Nominal depth of cover</h3>
+        <p className="eg-meta">Published nominal values for proposed and existing assets, not measured site depths.</p>
+        {depthContent}
+      </section>
+      {sections.map(g=><section className="eg-card" id={prefix+'-'+g.id} key={g.id}>
+        <h3>{g.title}</h3>
+        {g.items.length>0 && <RequirementRows items={g.items} {...rowProps}/>}
+        {g.id==='building' && optionalBuildings.length>0 && <details className="eg-additional">
+          <summary>Additional building and foundation references ({optionalBuildings.length})</summary>
+          <p className="eg-meta">Reference only — not established as applicable to this interaction.</p>
+          <RequirementRows items={optionalBuildings} optional {...rowProps}/>
+        </details>}
+      </section>)}
+      {(optionalOther.length>0 || hidden.length>0) && <section className="eg-card" id={prefix+'-additional'}>
+        <h3>Special conditions / additional references</h3>
+        {hidden.length>0 && <details className="eg-additional"><summary>Requirements hidden by filters ({hidden.length})</summary><RequirementRows items={hidden} {...rowProps}/></details>}
+        {optionalOther.length>0 && <details className="eg-additional"><summary>Other references ({optionalOther.length})</summary><p className="eg-meta">Proposed asset guidance, other owners or other activities. Applicability must be checked before use.</p><RequirementRows items={optionalOther} optional {...rowProps}/></details>}
+      </section>}
+      <section className="eg-card" id={prefix+'-references'}>
+        <h3>References</h3>
+        <p className="eg-meta">Excavation documents listed once; individual requirements retain their clause and source number. Separation and depth citations remain in their respective sections.</p>
+        {refs.length===0 && <p>No excavation source documents recorded.</p>}
+        <ol className="eg-ref-list">{refs.map((src,i)=><li id={prefix+'-ref-'+(i+1)} key={src.id}>
+          {src.url?<a href={src.url} target="_blank" rel="noreferrer">{citeText(src)}</a>:citeText(src)}
+          <span className="eg-meta"> — {refTypeLabel(src.reference_type)}</span>
+          {!src.url && <span className="src-warn"> · no link recorded</span>}
+          {isUnofficialUrl(src.url) && <span className="src-warn"> · unofficial link — verify against owner source</span>}
+        </li>)}</ol>
+      </section>
+    </main>
+    <aside className="eg-sidebar" aria-label="Excavation guide navigation">
+      {reportControls && <div className="eg-side-card">
+        <h3>Sections ({reportControls.annotations.length})</h3>
+        <div className="eg-section-list">{reportControls.annotations.map((a,i)=><button key={a.id} type="button" aria-current={a.id===reportControls.selectedId?'true':undefined} onClick={()=>reportControls.onSelect(a)}>{i+1} · {labelForKey(a.proposed_key)}</button>)}</div>
+        <button className="btn btn--primary btn--download" type="button" disabled={reportControls.exporting || !reportControls.annotations.length} onClick={reportControls.onDownload}>{reportControls.exporting?'Generating PDF…':'↓ Download report'}</button>
+      </div>}
+      <nav className="eg-side-card eg-nav" aria-label="On this page">
+        <h3>On this page</h3>
+        {nav.map(n=><button type="button" key={n.id} className={active===n.id?'eg-nav--active':''} aria-current={active===n.id?'location':undefined} onClick={()=>jump(n.id)}>{n.title}</button>)}
+        <button type="button" className="eg-back-top" onClick={()=>document.getElementById(prefix+'-top')?.scrollIntoView({behavior:'smooth',block:'start'})}>↑ Back to top</button>
+      </nav>
+    </aside>
+  </div>;
 }

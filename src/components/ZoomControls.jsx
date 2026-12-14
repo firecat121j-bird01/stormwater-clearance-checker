@@ -4,6 +4,7 @@ export default function ZoomControls({
   onZoomOut,
   onReset,
   mode,
+  readOnly = false,
   onModeChange,
   page,
   pageCount,
@@ -59,21 +60,21 @@ export default function ZoomControls({
         >
           ✋ Pan
         </button>
-        <button
+        {!readOnly && <button
           className={`zc-btn zc-btn--text ${
             mode === 'highlight' ? 'zc-btn--active' : ''
           }`}
           onClick={() => onModeChange('highlight')}
         >
           ▭ Highlight
-        </button>
-        <button
+        </button>}
+        {!readOnly && <button
           className={`zc-btn zc-btn--text ${mode === 'measure' ? 'zc-btn--active' : ''}`}
           onClick={() => onModeChange(mode === 'measure' ? 'pan' : 'measure')}
           title="Measure a distance on the plan"
         >
           📏 Measure
-        </button>
+        </button>}
       </div>
 
       {onScaleClick && (
@@ -89,6 +90,7 @@ export default function ZoomControls({
       )}
       {mode === 'highlight' && drawing && (
         <div className="zoom-controls__group zoom-controls__group--draw" role="group" aria-label="Drawing">
+          <label className="draw-auto-toggle"><input type="checkbox" checked={drawing.autoFour} disabled={drawing.count>0} onChange={e=>drawing.onAutoFourChange(e.target.checked)}/> Auto 4 corners</label>
           <button
             className="zc-btn zc-btn--text"
             onClick={drawing.onUndo}

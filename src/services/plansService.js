@@ -1,10 +1,12 @@
 // Plan upload + retrieval.
 // Supabase mode: file -> Storage bucket "plans"; row -> table "plans".
-// Demo mode: kept in memory for the session (object URLs).
+// Demo mode: stored in the current browser via IndexedDB.
 
 import {supabase, isSupabaseConfigured} from './supabaseClient';
 
-const demoPlans = [];
+import { localAll, localPut, deleteLocalPlan } from './localLibrary';
+const urls=new Map();
+function materialize(row){if(!urls.has(row.id))urls.set(row.id,URL.createObjectURL(row._file));return {...row,url:urls.get(row.id)};}
 
 // Thrown when a plan with the same file name already exists. Carries the
 // existing plan so the UI can offer to open it instead.
@@ -20,7 +22,7 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // Existing plan with this file name (case-insensitive), or null.
 export async function findPlanByName(name) {
-  if (!isSupabaseConfigured) return demoPlans.find((p) => sameName(p.name, name)) ?? null;
+  if (!isSupabaseConfigured) return (await listPlans()).find(p=>sameName(p.name,name))??null;
   // Escape LIKE wildcards so the name is matched literally.
   const pattern = name.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data, error } = await supabase
@@ -35,23 +37,22 @@ export async function findPlanByName(name) {
 
 // Uploads a plan. Refuses a file whose name matches an existing plan (throws
 // DuplicatePlanError), so the same plan is not stored twice.
-export async function uploadPlan(file) {
-  const existing = await findPlanByName(file.name);
-  if (existing) throw new DuplicatePlanError(existing);
-
-  if (!isSupabaseConfigured) {
-    const plan = {
-      id: crypto.randomUUID(),
-      name: file.name,
-      file_type: file.type,
-      url: URL.createObjectURL(file),
-      created_at: new Date().toISOString(),
-      _file: file, // kept for PDF rendering in demo mode
-    };
-    demoPlans.unshift(plan);
-    return plan;
+export async function uploadPlan(file, metadata=null) {
+  if(!isSupabaseConfigured){
+    const plans=await listPlans(), title=file.name.replace(/\.[^.]+$/,'');
+    const projectId=metadata?.projectId||crypto.randomUUID(), drawingId=metadata?.drawingId||crypto.randomUUID();
+    const revision=(metadata?.revision||'A').trim(), siblings=plans.filter(p=>p.drawing_id===drawingId);
+    if(metadata?.drawingId&&!siblings.length)throw new Error('Drawing no longer exists.');
+    if(siblings.some(p=>sameName(p.revision,revision)))throw new Error('Revision label already exists.');
+    const existing=!metadata?.drawingId&&plans.find(p=>sameName(p.name,file.name));
+    if(existing)throw new DuplicatePlanError(existing);
+    const row={id:crypto.randomUUID(),name:file.name,file_type:file.type,created_at:new Date().toISOString(),_file:file,
+      project_id:projectId,project_name:metadata?.projectName?.trim()||title,project_number:metadata?.projectNumber?.trim()||'',
+      drawing_id:drawingId,drawing_name:metadata?.drawingName?.trim()||title,revision,revision_order:Math.max(0,...siblings.map(p=>p.revision_order||1))+1};
+    await localPut('plans',row);return materialize(row);
   }
-
+  const existing=await findPlanByName(file.name);
+  if(existing)throw new DuplicatePlanError(existing);
   const path = `${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
   const {error: uploadError} = await supabase.storage
     .from('plans')
@@ -75,7 +76,7 @@ export async function uploadPlan(file) {
 }
 
 export async function listPlans() {
-  if (!isSupabaseConfigured) return [...demoPlans];
+  if (!isSupabaseConfigured) return (await localAll('plans')).sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(materialize);
   const { data, error } = await supabase
     .from('plans')
     .select('*')
@@ -86,9 +87,9 @@ export async function listPlans() {
 // Deletes a plan, its highlight notes and its stored file.
 export async function deletePlan(plan) {
   if (!isSupabaseConfigured) {
-    const i = demoPlans.findIndex((p) => p.id === plan.id);
-    if (i >= 0) demoPlans.splice(i, 1);
-    if (plan.url?.startsWith('blob:')) URL.revokeObjectURL(plan.url);
+    await deleteLocalPlan(plan.id);
+    if(urls.has(plan.id))URL.revokeObjectURL(urls.get(plan.id));
+    urls.delete(plan.id);
     return;
   }
   const { error: notesError } = await supabase.from('annotations').delete().eq('plan_id', plan.id);
