@@ -1922,3 +1922,39 @@ a { color: #277BAA; }
 .section-delete-actions .btn--danger:hover:not(:disabled) { background:#922018; }
 .note-form__head .section-edit-hint { font-size:12px; color:var(--ink-faint); }
 .section-action-error,.note-form__head .section-action-error { font-size:14px; padding:8px; background:#fff1f0; color:#b42318; border:1px solid #e6b3ae; border-radius:6px; }
+
+/* Home: plan-based assessment is the main workflow; quick lookup is secondary. */
+.workflow-choices { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
+.workflow-choice__badge {
+  font-family: var(--font-display); font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; color: #fff; background: var(--ink); padding: 3px 9px; border-radius: 999px;
+}
+.workflow-choice__badge--muted { background: transparent; color: var(--ink-faint); padding: 0; }
+.workflow-choice--main {
+  padding: 28px 28px 24px; gap: 14px;
+  border: 1px solid var(--line-strong); border-top: 5px solid var(--ink);
+  box-shadow: 0 6px 20px rgba(40, 59, 125, 0.10);
+}
+.workflow-choice--main h2 { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.workflow-choice--main > p { font-size: 16px; }
+.workflow-choice__points { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.workflow-choice__points li { position: relative; padding-left: 24px; font-size: 14px; color: var(--ink); }
+.workflow-choice__points li::before { content: "✓"; position: absolute; left: 0; color: #277BAA; font-weight: 700; }
+.workflow-choice--main .workflow-choice__upload {
+  justify-content: flex-start; margin-top: 8px; padding: 14px;
+  border: 1.5px dashed var(--line-strong); border-radius: 8px; background: var(--film, #f6f7f8);
+}
+.workflow-choice--main .workflow-choice__upload .btn--primary { min-height: 48px; padding: 0 26px; font-size: 16px; }
+.workflow-choice--main .workflow-choice__file-hint { order: 0; font-size: 13px; }
+.workflow-choice--quick {
+  background: transparent; border: 1px dashed var(--line-strong); box-shadow: none;
+  padding: 20px; gap: 8px; align-self: start;
+}
+.workflow-choice--quick h2 { font-size: 17px; font-weight: 600; }
+.workflow-choice--quick p { font-size: 13px; }
+.workflow-choice--quick .workflow-choice__action { align-self: flex-start; margin-top: 6px; min-height: 36px; font-size: 13px; }
+@media (max-width: 760px) {
+  .workflow-choices { grid-template-columns: 1fr; }
+  .workflow-choice--main { padding: 20px; }
+  .workflow-choice--main h2 { font-size: 22px; }
+}

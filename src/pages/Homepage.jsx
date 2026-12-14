@@ -41,11 +41,18 @@ export default function HomePage({ onOpenPlan, onQuickLookup }) {
       </section>
 
       <section className="workflow-choices" aria-label="Choose your workflow">
-        <article className="workflow-choice">
+        <article className="workflow-choice workflow-choice--main">
+          <span className="workflow-choice__badge">Recommended · full assessment</span>
           <h2>Plan-based assessment</h2>
-          <p>Upload a BYDA or design plan, highlight interactions and generate a report.</p>
+          <p>Upload a BYDA or design plan, highlight where services interact and get a checked report.</p>
+          <ul className="workflow-choice__points">
+            <li>Highlight interactions directly on the drawing</li>
+            <li>Measure separations to scale and check them against the requirements</li>
+            <li>PDF report with close-ups, section views and references</li>
+          </ul>
           <UploadPlan
             compact
+            buttonLabel="Upload a plan to start"
             onUploaded={(plan) => {
               setPlans((p) => [plan, ...p]);
               setNewId(plan.id);
@@ -53,11 +60,12 @@ export default function HomePage({ onOpenPlan, onQuickLookup }) {
             onOpenExisting={openPlan}
           />
         </article>
-        <article className="workflow-choice workflow-choice--quick">
+        <aside className="workflow-choice workflow-choice--quick">
+          <span className="workflow-choice__badge workflow-choice__badge--muted">No drawing?</span>
           <h2>Quick clearance lookup</h2>
-          <p>Select assets and retrieve preliminary clearance and excavation guidance without a drawing.</p>
-          <button type="button" className="btn btn--primary workflow-choice__action" onClick={onQuickLookup}>Check clearances</button>
-        </article>
+          <p>Pick the assets to get preliminary clearance and excavation guidance. No plan, measurements or report.</p>
+          <button type="button" className="btn btn--ghost workflow-choice__action" onClick={onQuickLookup}>Quick lookup →</button>
+        </aside>
       </section>
 
       {error && <p className="home__error">{error}</p>}

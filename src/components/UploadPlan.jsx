@@ -73,7 +73,7 @@ export default function UploadPlan({ onUploaded, onOpenExisting, compact = false
           onClick={() => inputRef.current?.click()}>
           {busy ? 'Uploading plan…' : buttonLabel}
         </button>
-        <span className="workflow-choice__file-hint">PDF, PNG, JPG, WEBP</span>
+        <span className="workflow-choice__file-hint">PDF, PNG, JPG or WEBP · or drag a file onto this card</span>
         {error && <p className="upload-zone__error" role="alert">{error}</p>}
         {duplicate && <DuplicateDialog existing={duplicate}
           onClose={() => setDuplicate(null)}
