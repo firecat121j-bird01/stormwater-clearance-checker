@@ -107,17 +107,20 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
             {ACTIVITIES.filter(o=>counts.activity[o.value]).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
-        {relevant.length>0 && <details className="eg-filter-details">
-          <summary>Filter by asset and authority</summary>
+        {relevant.length>0 && <section className="eg-visible-filters" aria-label="Filter excavation requirements">
+          <div className="eg-visible-filters__head">
+            <h4>Filter by asset and authority</h4>
+            <button type="button" className="btn btn--ghost btn--sm" disabled={!filtersOn} onClick={()=>{setAssetF(new Set());setOwnerF(new Set());setActivity('');}}>Clear filters</button>
+          </div>
+          <p className="eg-meta">Select an asset or authority to narrow the requirements below.</p>
           <div className="filters">
             <ChipFilter label="Asset" selected={assetF} onChange={setAssetF} counts={counts.asset} options={ASSET_GROUPS.filter(o=>counts.asset[o.value])}/>
             <ChipFilter label="Owner" selected={ownerF} onChange={setOwnerF} counts={counts.owner} options={Object.keys(counts.owner).sort().map(o=>({value:o,label:o}))}/>
           </div>
-        </details>}
-        {filtersOn && <button type="button" className="link-btn" onClick={()=>{setAssetF(new Set());setOwnerF(new Set());setActivity('');}}>Clear filters</button>}
+        </section>}
         {missing.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{missing.map(g=>labelFor(ASSET_GROUPS,g)).join(', ')}</strong>. {missing.includes('stormwater')?'Building and foundation guidance for stormwater is available as additional reference where recorded. ':''}Confirm the method with the asset owner or council.</p>}
         {unverified.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{[...new Set(unverified.map(u=>u.owner.name))].join(', ')}</strong>. Other owners' requirements for the same asset type are shown for reference only. Confirm the actual owner's requirements.</p>}
-        <p className="eg-meta">{shown.length} applicable recorded {shown.length===1?'requirement':'requirements'} displayed{hidden.length?'; '+hidden.length+' hidden by filters':''}. {merged>0?merged+' repeated dataset rows merged.':''}</p>
+        <p className="eg-meta" role="status">{shown.length} applicable recorded {shown.length===1?'requirement':'requirements'} displayed{hidden.length?'; '+hidden.length+' hidden by filters':''}. {merged>0?merged+' repeated dataset rows merged.':''}</p>
         {relevant.length>0 && shown.length===0 && <p className="callout">No requirements match these filters.</p>}
       </section>
       <section className="eg-card" id={prefix+'-depth'}>

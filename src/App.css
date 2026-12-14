@@ -1958,3 +1958,15 @@ a { color: #277BAA; }
   .workflow-choice--main { padding: 20px; }
   .workflow-choice--main h2 { font-size: 22px; }
 }
+
+/* Always-visible excavation filters, scoped to the guide only. */
+.eg-visible-filters { margin:16px 0; padding:16px; background:#EDF3FA; border:1px solid #9CB6D0; border-radius:10px; }
+.eg-visible-filters__head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.eg-visible-filters__head h4 { font-size:16px; font-weight:700; color:var(--ink); margin:0; }
+.eg-visible-filters .filters { background:transparent; border:0; padding:0; margin:12px 0 0; gap:10px; }
+.eg-visible-filters .filter-row { gap:8px; }
+.eg-visible-filters .filter-row__label { font-family:var(--font-display); font-size:14px; font-weight:600; color:var(--ink); text-transform:none; letter-spacing:normal; }
+.eg-visible-filters .chip { padding:7px 12px; min-height:36px; font-size:14px; border-color:#8FA4BA; }
+.eg-visible-filters .chip--on { border-color:var(--ink); font-weight:600; }
+.eg-visible-filters .chip__count { font-family:var(--font-display); font-size:12px; }
+.eg-visible-filters .btn:disabled { opacity:.55; cursor:default; }
