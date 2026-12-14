@@ -61,7 +61,7 @@ function ResultsSummary({ plan, selected, number, sectionAssets, onShowFull, onF
 }
 
 export default function PlanSidePanel({
-  annotations, selected, onSelect, onDelete, riskById, sectionAssets,
+  annotations, selected, onSelect, onDelete, onEdit, riskById, sectionAssets,
   onStartHighlight, highlighting, onDownload, exporting, onShowFull, plan, onFocus,
 }) {
   const canDownload = annotations.length > 0 && !exporting;
@@ -72,6 +72,7 @@ export default function PlanSidePanel({
         selectedId={selected?.id}
         onSelect={onSelect}
         onDelete={onDelete}
+        onEdit={onEdit}
         riskById={riskById}
         onStartHighlight={onStartHighlight}
         highlighting={highlighting}

@@ -19,7 +19,7 @@
 import { Fragment, useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey } from '../utils/featureRules';
-import { assetsFor, ownersFor } from '../data/assetOwners';
+import { assetsFor, ownersFor, ownerOf } from '../data/assetOwners';
 
 const { taxonomy } = CLEARANCE_DATA;
 const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
@@ -180,26 +180,54 @@ const angleOk = (v) => {
   return Number.isFinite(n) && n > 0 && n < 90;
 };
 
-export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequestMeasure, quickLookup = false }) {
+// Restore a saved section without changing its highlight or stored measurements.
+const groupType = (groups, key, type) => groups.find(g=>g.type===type && g.subtypes.some(s=>s.key===key))?.type
+  ?? groups.find(g=>g.subtypes.some(s=>s.key===key))?.type ?? '';
+const savedOwner = value => ownerOf(value)?.id ?? 'unknown';
+function restoredRow(e) {
+  return {
+    type:groupType(EXISTING_GROUPS,e.existing_key,e.existing_type),
+    key:e.existing_key??'',owner:savedOwner(e.existing_authority),
+    orientation:e.orientation??'parallel',position:e.position??'unspecified',
+    skew_angle_deg:e.skew_angle_deg??'',tree:e.tree?{...e.tree}:undefined,
+    foundation:e.foundation?{...e.foundation}:undefined,
+    measured_h:e.measured_h?{...e.measured_h}:null,
+  };
+}
+function validService(groups,type,key,owner){
+  const group=groups.find(g=>g.type===type);
+  return !!(group && ownersFor(group).some(o=>o.id===owner) && assetsFor(group,owner).some(s=>s.key===key));
+}
+export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequestMeasure, quickLookup = false, initialAnnotation = null, error = null }) {
   const Group = quickLookup ? 'div' : Fragment;
   const groupProps = quickLookup ? { className: 'quick-lookup__group' } : {};
-  const [propType, setPropType] = useState('');
-  const [propKey, setPropKey] = useState('');
-  const [propOwner, setPropOwner] = useState('');
-  const [rows, setRows] = useState(() => [emptyExisting(quickLookup)]);
-  const [note, setNote] = useState('');
+  const editing=!!initialAnnotation;
+  const [propType, setPropType] = useState(()=>editing?groupType(taxonomy.proposed,initialAnnotation.proposed_key,initialAnnotation.proposed_type):'');
+  const [propKey, setPropKey] = useState(()=>initialAnnotation?.proposed_key??'');
+  const [propOwner, setPropOwner] = useState(()=>editing?savedOwner(initialAnnotation.proposed_authority):'');
+  const [rows, setRows] = useState(()=>initialAnnotation?.existing?.length?initialAnnotation.existing.map(restoredRow):[emptyExisting(quickLookup)]);
+  const [note, setNote] = useState(()=>initialAnnotation?.note??'');
+  const clearMeasurements=()=>setRows(rs=>rs.map(row=>({...row,measured_h:null,sepText:''})));
+  const changeProposedType=t=>{setPropType(t);setPropKey('');setPropOwner('');clearMeasurements();};
+  const changeProposedOwner=o=>{setPropOwner(o);setPropKey('');clearMeasurements();};
+  const changeProposedKey=k=>{if(k!==propKey)clearMeasurements();setPropKey(k);};
 
   const updateRow = (i, next) => {
     // A connection only makes sense into existing drainage.
     const fixed = next.orientation === 'connection' && next.key !== 'stormwater'
       ? { ...next, orientation: quickLookup ? '' : 'parallel' } : next;
-    setRows((rs) => rs.map((r, idx) => (idx === i ? fixed : r)));
+    setRows(rs=>rs.map((old,idx)=>{
+      if(idx!==i)return old;
+      const changed=old.key!==fixed.key||old.type!==fixed.type||old.owner!==fixed.owner||old.orientation!==fixed.orientation||old.position!==fixed.position;
+      return changed?{...fixed,measured_h:null,sepText:''}:fixed;
+    }));
   };
   const addRow = () => setRows((rs) => [...rs, emptyExisting(quickLookup)]);
   const removeRow = (i) => setRows((rs) => rs.filter((_, idx) => idx !== i));
 
-  const rowOk = (r) => r.key && r.owner && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
-  const complete = propKey && propOwner && rows.length && rows.every(rowOk);
+  const rowOk = r => validService(quickLookup?taxonomy.existing:EXISTING_GROUPS,r.type,r.key,r.owner)
+    && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
+  const complete = validService(taxonomy.proposed,propType,propKey,propOwner) && rows.length>0 && rows.every(rowOk);
 
   const handleSave = () =>
     onSave({
@@ -223,10 +251,12 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
 
   return (
     <div className={quickLookup ? "quick-lookup__form" : `note-form-backdrop ${hidden ? 'note-form-backdrop--hidden' : ''}`} onClick={quickLookup ? undefined : onCancel}>
-      <div className={`note-form${quickLookup ? " note-form--inline" : ""}`} onClick={(e) => e.stopPropagation()} role={quickLookup ? "region" : "dialog"} aria-label={quickLookup ? "Quick clearance lookup form" : "Asset note"}>
+      <div className={`note-form${quickLookup ? " note-form--inline" : ""}`} onClick={(e) => e.stopPropagation()} role={quickLookup ? "region" : "dialog"} aria-label={quickLookup ? "Quick clearance lookup form" : editing ? "Edit section" : "Asset note"}>
         <div className="note-form__head">
-          <h3>{quickLookup ? 'Select assets' : 'Log the interaction'}</h3>
-          <p>{quickLookup ? 'Choose the proposed and existing utility assets and their interaction. No drawing or account is required.' : 'What are you installing, and what existing services are nearby?'}</p>
+          <h3>{quickLookup ? 'Select assets' : editing ? 'Edit section' : 'Log the interaction'}</h3>
+          <p>{quickLookup ? 'Choose the proposed and existing utility assets and their interaction. No drawing or account is required.' : editing ? 'Update the saved inputs and recheck clearances without redrawing the highlight.' : 'What are you installing, and what existing services are nearby?'}</p>
+          {editing && <p className="section-edit-hint">Changing the selected assets or interaction may clear related measurements and reset cross-section placements. Recheck these before exporting a report.</p>}
+          {error && <p className="section-action-error" role="alert">{error}</p>}
         </div>
 
         <div className="note-form__body">
@@ -236,10 +266,10 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
             groups={taxonomy.proposed}
             typeValue={propType}
             subKey={propKey}
-            onType={(t) => { setPropType(t); setPropKey(''); setPropOwner(''); }}
+            onType={changeProposedType}
             owner={propOwner}
-            onOwner={(o) => { setPropOwner(o); setPropKey(''); }}
-            onSub={setPropKey}
+            onOwner={changeProposedOwner}
+            onSub={changeProposedKey}
             autoFocus
           />
 
@@ -367,14 +397,14 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
         </div>
 
         <div className="note-form__actions">
-          <button className="btn btn--ghost" onClick={onCancel} type="button">Cancel</button>
+          <button className="btn btn--ghost" onClick={onCancel} disabled={saving} type="button">Cancel</button>
           <button
             className="btn btn--primary"
             type="button"
             disabled={!complete || saving}
             onClick={handleSave}
           >
-            {saving ? 'Saving…' : quickLookup ? 'Check requirements' : 'Save & check clearances'}
+            {saving ? 'Saving…' : quickLookup ? 'Check requirements' : editing ? 'Save changes & recheck' : 'Save & check clearances'}
           </button>
         </div>
       </div>
