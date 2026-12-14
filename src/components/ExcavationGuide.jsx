@@ -25,14 +25,14 @@ function groupFor(it) {
   return GROUPS.find(g=>it.assets.includes(g.id))?.id ?? 'other';
 }
 const assetText = it => it.assets.map(a=>labelFor(ASSET_GROUPS,a)).join(', ');
-function GuideCard({id,title,collapsed,onToggle,children,alwaysVisible,summary}) {
+function GuideCard({id,title,number,collapsed,onToggle,children,alwaysVisible,summary}) {
   return <section className={'eg-card'+(collapsed?' eg-card--collapsed':'')} id={id}>
     <header className="eg-card__heading">
-      <h3 id={id+'-heading'}>{title}</h3>
+      <div className="eg-card__title"><span className="eg-card__number" aria-hidden="true">{number}</span><h3 id={id+'-heading'}>{title}</h3></div>
       <button type="button" className="btn btn--ghost btn--sm eg-card__toggle"
         aria-expanded={!collapsed} aria-controls={id+'-body'}
         aria-label={(collapsed?'Show ':'Hide ')+title} onClick={onToggle}>
-        <span aria-hidden="true">{collapsed?'▾':'▴'}</span> {collapsed?'Show':'Hide'}
+        {collapsed?'Show':'Hide'} <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d={collapsed?'M4 6l4 4 4-4':'M4 10l4-4 4 4'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
     </header>
     {collapsed && summary && <p className="eg-meta eg-card__collapsed-summary">{summary}</p>}
@@ -47,7 +47,7 @@ function RequirementRows({ items, sourceIndex, prefix, optional = false, onRefer
       return <article className="eg-rule" key={it.id}>
         <div className="eg-rule__head">
           <div><h4>{it.process}</h4><p className="eg-meta">{it.owner} · {assetText(it)} · {labelFor(ACTIVITIES,it.activity)}</p></div>
-          <strong className="eg-requirement">{it.requirement || 'Not recorded'}</strong>
+          <div className="eg-rule__value"><span className="eg-rule__label">Requirement</span><strong className="eg-requirement">{it.requirement || 'Not recorded'}</strong></div>
         </div>
         {it.notes && <p className="eg-notes">{it.notes}</p>}
         {it.flag && <p className="exc-flag" role="note">{it.flag}</p>}
@@ -73,7 +73,7 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
   const [collapsed,setCollapsed]=useState(()=>new Set());
   const [scrollTarget,setScrollTarget]=useState(null);
   const toggle=id=>setCollapsed(prev=>{const next=new Set(prev);if(next.has(id))next.delete(id);else next.add(id);return next;});
-  const cardProps=id=>({id:prefix+'-'+id,collapsed:collapsed.has(id),onToggle:()=>toggle(id)});
+  const cardProps=id=>({id:prefix+'-'+id,number:String(nav.findIndex(n=>n.id===id)+1).padStart(2,'0'),collapsed:collapsed.has(id),onToggle:()=>toggle(id)});
   useEffect(()=>{
     if(scrollTarget)document.getElementById(prefix+'-'+scrollTarget.id)?.scrollIntoView({behavior:'smooth',block:'start'});
   },[prefix,scrollTarget]);
@@ -118,7 +118,21 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
   const rowProps={sourceIndex,prefix,onReference:ref=>jump('references','ref-'+ref)};
   return <div className="eg-layout" id={prefix+'-top'}>
     <main className="eg-content">
-      <h2 className="eg-title">Excavation guide</h2>
+      <header className="eg-dashboard-head">
+        <div className="eg-dashboard-head__top">
+          <div><div className="eg-eyebrow">UNDERGROUND SERVICES · REFERENCE</div><h2 className="eg-title">Excavation guide</h2></div>
+          <div className="eg-dashboard-actions">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={()=>setCollapsed(new Set())} disabled={!nav.some(n=>collapsed.has(n.id))}>Expand all</button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={()=>setCollapsed(new Set(nav.map(n=>n.id)))} disabled={nav.every(n=>collapsed.has(n.id))}>Collapse all</button>
+          </div>
+        </div>
+        <p className="eg-dashboard-head__description">Preliminary reference for the selected interaction. Confirm current authority requirements, asset location and work method before construction.</p>
+        <div className="eg-overview" aria-label="Guide overview">
+          <div><span>Recorded requirements shown</span><strong>{shown.length}<small> / {relevant.length}</small></strong></div>
+          <div><span>Excavation categories shown</span><strong>{sections.filter(g=>g.items.length>0).length}</strong></div>
+          <div><span>Recorded excavation sources</span><strong>{refs.length}</strong></div>
+        </div>
+      </header>
       <GuideCard {...cardProps('key')} title="Key requirements"
         summary={shown.length+' applicable recorded requirements displayed'+(hidden.length?'; '+hidden.length+' hidden by filters':'')+'. Expand to view separation, activities and filters.'}
         alwaysVisible={<>
@@ -126,7 +140,6 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
         {unverified.length>0 && <p className="callout callout--warn">No excavation requirements recorded for <strong>{[...new Set(unverified.map(u=>u.owner.name))].join(', ')}</strong>. Other owners' requirements for the same asset type are shown for reference only. Confirm the actual owner's requirements.</p>}
 
         </>}>
-        <p className="eg-meta">Preliminary reference for the selected interaction. Confirm current authority requirements, asset location and work method before construction.</p>
         {summary}
         <div className="eg-activity">
           <label htmlFor={prefix+'-activity'}>Construction activity</label>
@@ -185,7 +198,7 @@ export default function ExcavationGuide({ proposedKey, existing, summary, depthC
       </div>}
       <nav className="eg-side-card eg-nav" aria-label="On this page">
         <h3>On this page</h3>
-        {nav.map(n=><button type="button" key={n.id} className={active===n.id?'eg-nav--active':''} aria-current={active===n.id?'location':undefined} onClick={()=>jump(n.id)}>{n.title}</button>)}
+        {nav.map((n,i)=><button type="button" key={n.id} className={active===n.id?'eg-nav--active':''} aria-current={active===n.id?'location':undefined} onClick={()=>jump(n.id)}><span className="eg-nav__number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><span>{n.title}</span></button>)}
         <button type="button" className="eg-back-top" onClick={()=>document.getElementById(prefix+'-top')?.scrollIntoView({behavior:'smooth',block:'start'})}>↑ Back to top</button>
       </nav>
     </aside>

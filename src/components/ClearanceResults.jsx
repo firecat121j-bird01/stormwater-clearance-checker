@@ -572,9 +572,11 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
               {pairs.length===0 && <p>No nearby service recorded.</p>}
               {pairs.map((p,i)=><div className="eg-separation__item" key={i}>
                 <div className="eg-separation__row">
-                  <div><strong>{labelForKey(p.key)}</strong><div className="eg-meta">{relText(p) || 'Interaction not specified'} {p.owner && <> · <OwnerTag p={p}/></>}</div></div>
-                  <strong>{p.governing.status==='connection'?'Junction — n/a':`${fmt(p.governing.h)} H / ${fmt(p.governing.v)} V`}</strong>
-                  <RiskBadge level={p.risk.level} compact/>
+                  <div className="eg-separation__asset"><strong>{labelForKey(p.key)}</strong><div className="eg-meta">{relText(p) || 'Interaction not specified'} {p.owner && <> · <OwnerTag p={p}/></>}</div><RiskBadge level={p.risk.level}/></div>
+                  {p.governing.status==='connection'?<div className="eg-separation__metric"><span>Separation</span><strong>Junction — n/a</strong></div>:<div className="eg-separation__metrics">
+                    <div className="eg-separation__metric"><span>Horizontal</span><strong>{fmt(p.governing.h)}</strong></div>
+                    <div className="eg-separation__metric"><span>Vertical</span><strong>{fmt(p.governing.v)}</strong></div>
+                  </div>}
                 </div>
                 <details className="eg-separation__details">
                   <summary>View details: source, conditions and reference basis</summary>
