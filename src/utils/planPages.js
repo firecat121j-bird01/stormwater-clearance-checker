@@ -154,14 +154,18 @@ export async function cropHighlight(imgSrc, annotation, opts = {}) {
   ctx.fillStyle = 'rgba(31,79,156,0.08)';
   ctx.fill();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.strokeStyle = '#1f4f9c'; ctx.lineWidth = 2.5; ctx.stroke();
+  const lw = Math.max(1, Math.max(canvas.width, canvas.height) / 450);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * lw; ctx.stroke();
+  ctx.strokeStyle = '#1f4f9c'; ctx.lineWidth = 2.5 * lw; ctx.stroke();
   ctx.restore();
 
   // measured separations, drawn as dimension lines
+  // Text and line sizes follow the close-up's size so they stay legible when
+  // the image is shrunk into the side panel or the PDF.
+  const k = Math.max(1, Math.max(canvas.width, canvas.height) / 450);
   for (const m of measurements) {
     if (!m?.a || !m?.b) continue;
-    drawDimension(ctx, { x: tx(m.a), y: ty(m.a) }, { x: tx(m.b), y: ty(m.b) }, m.text, m.ok);
+    drawDimension(ctx, { x: tx(m.a), y: ty(m.a) }, { x: tx(m.b), y: ty(m.b) }, m.text, m.ok, k);
   }
 
   if (label) {
@@ -177,14 +181,14 @@ export async function cropHighlight(imgSrc, annotation, opts = {}) {
 }
 
 /** Dimension line with end ticks and a boxed value. ok: true / false / undefined. */
-export function drawDimension(ctx, a, b, text, ok) {
+export function drawDimension(ctx, a, b, text, ok, k = 1) {
   const colour = ok === false ? '#c22525' : ok === true ? '#1d7a3a' : '#283b7d';
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
-  const nx = -Math.sin(ang) * 7, ny = Math.cos(ang) * 7;
+  const nx = -Math.sin(ang) * 7 * k, ny = Math.cos(ang) * 7 * k;
   ctx.save();
   ctx.lineCap = 'round';
   for (const [w, c] of [[5, '#fff'], [2.2, colour]]) {
-    ctx.strokeStyle = c; ctx.lineWidth = w;
+    ctx.strokeStyle = c; ctx.lineWidth = w * k;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
     ctx.moveTo(a.x - nx, a.y - ny); ctx.lineTo(a.x + nx, a.y + ny);
@@ -192,13 +196,15 @@ export function drawDimension(ctx, a, b, text, ok) {
     ctx.stroke();
   }
   if (text) {
-    ctx.font = 'bold 13px sans-serif';
-    const tw = ctx.measureText(text).width + 10;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    ctx.font = `bold ${Math.round(13 * k)}px sans-serif`;
+    const tw = ctx.measureText(text).width + 10 * k;
+    const th = 20 * k;
+    // Beside the line rather than on it, so the line stays visible.
+    const mx = (a.x + b.x) / 2 + Math.abs(nx) * 2 + tw / 2, my = (a.y + b.y) / 2;
     ctx.fillStyle = '#fff';
-    ctx.strokeStyle = colour; ctx.lineWidth = 1.5;
-    ctx.fillRect(mx - tw / 2, my - 10, tw, 20);
-    ctx.strokeRect(mx - tw / 2, my - 10, tw, 20);
+    ctx.strokeStyle = colour; ctx.lineWidth = 1.5 * k;
+    ctx.fillRect(mx - tw / 2, my - th / 2, tw, th);
+    ctx.strokeRect(mx - tw / 2, my - th / 2, tw, th);
     ctx.fillStyle = colour;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, mx, my);

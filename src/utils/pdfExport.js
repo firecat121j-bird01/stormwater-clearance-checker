@@ -348,6 +348,7 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
     // Separations measured on the plan (or entered), checked against the requirement.
     const measured = assessment.pairs.filter((p) => p.measured && (p.measured.status === 'ok' || p.measured.status === 'fail'));
     if (measured.length) {
+      y += 3;
       y = sectionHeading(doc, 'Measured separations', y);
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.4);
