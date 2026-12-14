@@ -30,7 +30,7 @@ function DuplicateDialog({ existing, onOpen, onClose }) {
   );
 }
 
-export default function UploadPlan({ onUploaded, onOpenExisting }) {
+export default function UploadPlan({ onUploaded, onOpenExisting, compact = false, metadata = null, buttonLabel = 'Upload a plan', disabled = false }) {
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -38,7 +38,7 @@ export default function UploadPlan({ onUploaded, onOpenExisting }) {
   const [duplicate, setDuplicate] = useState(null);
 
   async function handleFile(file) {
-    if (!file) return;
+    if (!file || busy || disabled) return;
 
     if (!ACCEPTED.includes(file.type)) {
       setError('Upload a PDF or image plan (PDF, PNG, JPG, WEBP).');
@@ -49,7 +49,7 @@ export default function UploadPlan({ onUploaded, onOpenExisting }) {
     setBusy(true);
 
     try {
-      const plan = await uploadPlan(file);
+      const plan = await uploadPlan(file,metadata);
       onUploaded(plan);
       
     } catch (e) {
@@ -59,6 +59,27 @@ export default function UploadPlan({ onUploaded, onOpenExisting }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (compact) {
+    return (
+      <div className={`workflow-choice__upload${dragOver ? ' workflow-choice__upload--over' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}>
+        <input ref={inputRef} type="file" accept={ACCEPTED.join(',')} hidden
+          onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <button type="button" className="btn btn--primary" disabled={busy || disabled}
+          onClick={() => inputRef.current?.click()}>
+          {busy ? 'Uploading plan…' : buttonLabel}
+        </button>
+        <span className="workflow-choice__file-hint">PDF, PNG, JPG, WEBP</span>
+        {error && <p className="upload-zone__error" role="alert">{error}</p>}
+        {duplicate && <DuplicateDialog existing={duplicate}
+          onClose={() => setDuplicate(null)}
+          onOpen={(plan) => { setDuplicate(null); onOpenExisting?.(plan); }} />}
+      </div>
+    );
   }
 
   return (

@@ -45,6 +45,7 @@ export function polygonProblem(pts) {
 
 export default function PlanViewer({
   plan,
+  readOnly = false,
   annotations,
   selectedId,
   onSelectAnnotation,
@@ -85,6 +86,7 @@ export default function PlanViewer({
   const dragState = useRef(null); // pan drag
   const [polyPoints, setPolyPoints] = useState([]); // in-progress polygon (fractions)
   const [cursor, setCursor] = useState(null); // live cursor for rubber-band
+  const [autoFour, setAutoFour] = useState(true);
 
   // ---- scale & measuring ----
   const [pageImg, setPageImg] = useState(null); // { width, height, paperMm }
@@ -321,15 +323,16 @@ export default function PlanViewer({
 
   const problem = polygonProblem(polyPoints);
 
-  function finishPolygon() {
-    if (problem) return; // keep drawing until the shape is valid
-    const clamped = polyPoints.map((p) => ({
-      x: Math.max(0, Math.min(p.x, 1)),
-      y: Math.max(0, Math.min(p.y, 1)),
-    }));
-    onHighlightDrawn(clamped, page);
+  function completePolygon(points) {
+    if (readOnly || pendingPoints?.length || polygonProblem(points)) return;
+    const clamped = points.map(p=>({x:Math.max(0,Math.min(p.x,1)),y:Math.max(0,Math.min(p.y,1))}));
     setPolyPoints([]);
     setCursor(null);
+    onHighlightDrawn(clamped,page);
+  }
+  function finishPolygon() {
+    if (autoFour && polyPoints.length !== 4) return;
+    completePolygon(polyPoints);
   }
 
   function undoPoint() {
@@ -377,21 +380,18 @@ export default function PlanViewer({
       addPickPoint({ x: fx, y: fy });
       return;
     }
-    if (mode === 'highlight' && imgSrc) {
-      // Click adds a vertex. Clicking near the first point closes the shape.
-      const { fx, fy } = toFraction(e.clientX, e.clientY);
-      // Snap distance in image fractions, scaled so it stays ~10 screen px at any zoom.
-      const rect = stageRef.current.getBoundingClientRect();
-      const snap = 10 / Math.max(rect.width, 1);
-      if (polyPoints.length >= 3) {
-        const first = polyPoints[0];
-        const near = Math.hypot(first.x - fx, first.y - fy) < Math.max(snap, 0.004);
-        if (near) { finishPolygon(); return; }
-      }
-      // Ignore a repeat click on the same spot (the clicks of a double-click).
-      const last = polyPoints[polyPoints.length - 1];
-      if (last && Math.hypot(last.x - fx, last.y - fy) < snap / 2) return;
-      setPolyPoints((pts) => [...pts, { x: fx, y: fy }]);
+    if (!readOnly && mode === 'highlight' && imgSrc) {
+      if (loading || pendingPoints?.length || !stageRef.current || !imgDims.w) return;
+      const {fx,fy}=toFraction(e.clientX,e.clientY);
+      if(fx<0||fx>1||fy<0||fy>1)return;
+      const rect=stageRef.current.getBoundingClientRect();
+      const distance=p=>Math.hypot((p.x-fx)*rect.width,(p.y-fy)*rect.height);
+      if(!autoFour && polyPoints.length>=3 && distance(polyPoints[0])<10){finishPolygon();return;}
+      if(polyPoints.some(p=>distance(p)<5))return;
+      if(autoFour && polyPoints.length>=4)return;
+      const next=[...polyPoints,{x:fx,y:fy}];
+      if(autoFour && next.length===4 && !polygonProblem(next))completePolygon(next);
+      else setPolyPoints(next);
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -423,7 +423,7 @@ export default function PlanViewer({
   }
 
   function handleDoubleClick(e) {
-    if (mode === 'highlight' && polyPoints.length >= 3) {
+    if (!autoFour && mode === 'highlight' && polyPoints.length >= 3) {
       e.preventDefault();
       finishPolygon(); // does nothing until the shape is valid
     }
@@ -460,18 +460,21 @@ export default function PlanViewer({
           zoomAt(1 / 1.25, c.clientWidth / 2, c.clientHeight / 2);
         }}
         onReset={fitToView}
+        readOnly={readOnly}
         mode={mode}
         onModeChange={setMode}
         page={page}
         pageCount={pageCount}
-        onPageChange={setPage}
+        onPageChange={(next)=>{setPolyPoints([]);setCursor(null);setPage(next);}}
         extra={toolbarExtra}
         scaleLabel={scale?.label}
-        onScaleClick={() => setScaleDialog(scaleDialog ? null : { step: 'choose' })}
+        onScaleClick={readOnly ? undefined : () => setScaleDialog(scaleDialog ? null : { step: 'choose' })}
         drawing={pick ? null : {
           count: polyPoints.length,
-          canFinish: !problem,
-          finishHint: problem,
+          autoFour,
+          onAutoFourChange: enabled=>{setPolyPoints([]);setCursor(null);setAutoFour(enabled);},
+          canFinish: !problem && (!autoFour || polyPoints.length===4),
+          finishHint: autoFour && polyPoints.length<4?'Place four corners':problem,
           onUndo: undoPoint,
           onCancel: cancelPolygon,
           onFinish: finishPolygon,
@@ -547,6 +550,7 @@ export default function PlanViewer({
               displayHeight={imgDims.h * zoom}
               draftPoints={polyPoints}
               pendingPoints={pendingPoints}
+              interactive={mode==='pan'&&!pick&&!pendingPoints?.length}
               measures={liveMeasures}
               pickPoints={pick?.points}
               cursor={cursor}
@@ -594,18 +598,9 @@ export default function PlanViewer({
         </p>
       ) : mode === 'highlight' ? (
         <p className={`draw-status ${problem && polyPoints.length >= 3 ? 'draw-status--warn' : ''}`} role="status" aria-live="polite">
-          <strong>{polyPoints.length} point{polyPoints.length === 1 ? '' : 's'}</strong>
-          {polyPoints.length < 3 && <span>Click to add a corner</span>}
-          {polyPoints.length >= 3 && !problem && (
-            <>
-              <span>Click to add a corner</span>
-              <span>Finish shape to log</span>
-            </>
-          )}
-          {polyPoints.length >= 3 && problem && <span>{problem}</span>}
-          <span className="draw-status__keys">
-            Close: click the first point, double-click or Enter · Undo: Backspace · Cancel: Esc
-          </span>
+          <strong>{autoFour?`${polyPoints.length}/4 corners`:`${polyPoints.length} points`}</strong>
+          <span>{polyPoints.length>=3 && problem?problem:autoFour?'Click four corners in order — the asset form opens automatically':'Click corners, then Finish shape or click the first point'}</span>
+          <span className="draw-status__keys">Undo: Backspace · Cancel: Esc</span>
         </p>
       ) : (
         <p className="plan-hint">

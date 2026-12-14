@@ -8,11 +8,12 @@ import {
   listAnnotations,
   saveAnnotation,
   deleteAnnotation,
+  saveLocalPlacements,
 } from '../services/annotationsService';
 import { assessSection } from '../utils/clearanceEngine';
 import { generateReport, svgElementToPng } from '../utils/pdfExport';
 
-export default function PlanReviewPage({ plan, onBack }) {
+export default function PlanReviewPage({ plan, onBack, readOnly = false, annotationId = null }) {
   const [annotations, setAnnotations] = useState([]);
   const [pending, setPending] = useState(null); // { rect, page } awaiting form
   const [saving, setSaving] = useState(false);
@@ -37,9 +38,9 @@ export default function PlanReviewPage({ plan, onBack }) {
 
   useEffect(() => {
     listAnnotations(plan.id)
-      .then(setAnnotations)
+      .then(rows=>{setAnnotations(rows);if(annotationId){const a=rows.find(a=>a.id===annotationId);if(a){setSelected(a);focusOn(a);}}})
       .catch((e) => setError(e.message ?? String(e)));
-  }, [plan.id]);
+  }, [plan.id, annotationId]);
 
   // Worst risk per highlight, for the box colour and saved-notes badges.
   // Includes authority rules and any clashes drawn in the section view.
@@ -59,7 +60,7 @@ export default function PlanReviewPage({ plan, onBack }) {
       const next = { ...prev };
       for (const a of annotations) {
         if (!next[a.id]) {
-          next[a.id] = seedAssets(a.proposed_key, a.existing ?? []);
+          next[a.id] = a.local_placements ?? seedAssets(a.proposed_key, a.existing ?? []);
           changed = true;
         }
       }
@@ -68,6 +69,7 @@ export default function PlanReviewPage({ plan, onBack }) {
   }, [annotations]);
 
   async function handleSaveNote(fields) {
+    if(readOnly || !pending) return;
     setSaving(true);
     setError(null);
     try {
@@ -101,6 +103,7 @@ export default function PlanReviewPage({ plan, onBack }) {
   }
 
   async function handleDelete(a) {
+    if(readOnly)return;
     try {
       await deleteAnnotation(a.id);
       setAnnotations((list) => list.filter((x) => x.id !== a.id));
@@ -151,6 +154,8 @@ export default function PlanReviewPage({ plan, onBack }) {
         <h2 className="review__title">{plan.name}</h2>
       </header>
 
+      {plan.revision && <p className="callout">{plan.project_name} · {plan.drawing_name} · Rev {plan.revision}</p>}
+      {readOnly && <p className="callout callout--warn">Historical drawing — read-only saved inputs. Results and reports are recalculated using the current reference data; recheck new revisions independently.</p>}
       {error && <div className="banner banner--error">{error}</div>}
 
       <div className="review__layout">
@@ -160,10 +165,11 @@ export default function PlanReviewPage({ plan, onBack }) {
             annotations={annotations}
             selectedId={selected?.id}
             onSelectAnnotation={setSelected}
-            onHighlightDrawn={(points, page) => setPending({ points, page })}
+            onHighlightDrawn={(points, page) => { if(!readOnly){setPending({points,page});setMode('pan');} }}
             riskById={riskById}
             onImageReady={setPlanImgSrc}
-            mode={mode}
+            readOnly={readOnly}
+            mode={readOnly?'pan':mode}
             onModeChange={setMode}
             layoutKey={panelOpen}
             pendingPoints={pending?.points}
@@ -187,10 +193,10 @@ export default function PlanReviewPage({ plan, onBack }) {
                 onSelect={(a) => { setSelected(a); focusOn(a); }}
                 onFocus={focusOn}
                 plan={plan}
-                onDelete={handleDelete}
+                onDelete={readOnly?undefined:handleDelete}
                 riskById={riskById}
                 sectionAssets={selected ? sectionAssets[selected.id] : undefined}
-                onStartHighlight={() => setMode('highlight')}
+                onStartHighlight={readOnly?undefined:()=>setMode('highlight')}
                 highlighting={mode === 'highlight'}
                 onDownload={handleDownloadReport}
                 exporting={exporting}
@@ -206,10 +212,14 @@ export default function PlanReviewPage({ plan, onBack }) {
           <div className="review__results" ref={fullResultsRef}>
             <ClearanceResults
               group={selected}
+              reportControls={{annotations,selectedId:selected.id,onSelect:a=>{setSelected(a);focusOn(a);},onDownload:handleDownloadReport,exporting}}
+              referenceOnly={readOnly}
               sectionAssets={sectionAssets[selected.id]}
-              onSectionAssetsChange={(next) =>
-                setSectionAssets((prev) => ({ ...prev, [selected.id]: next }))
-              }
+              onSectionAssetsChange={next=>{
+                if(readOnly)return;
+                setSectionAssets(prev=>({...prev,[selected.id]:next}));
+                saveLocalPlacements(selected.id,next).catch(e=>setError('Could not save section placements: '+e.message));
+              }}
             />
           </div>
         )}
@@ -231,7 +241,7 @@ export default function PlanReviewPage({ plan, onBack }) {
         <AssetNoteForm
           saving={saving}
           onSave={handleSaveNote}
-          onCancel={() => { setPending(null); setMeasureReq(null); }}
+          onCancel={() => { if(!saving){setPending(null);setMeasureReq(null);setMode('highlight');} }}
           hidden={!!measureReq}
           onRequestMeasure={(done) => setMeasureReq({
             onResult: (m) => { done(m); setMeasureReq(null); },

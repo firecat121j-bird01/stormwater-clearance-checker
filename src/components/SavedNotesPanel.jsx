@@ -59,14 +59,14 @@ export default function SavedNotesPanel({
               </span>
               <RiskBadge level={riskById?.[a.id]} compact />
             </button>
-            <button
+            {onDelete && <button
               className="notes-panel__delete"
               onClick={() => onDelete(a)}
               title="Delete note"
               aria-label="Delete note"
             >
               ×
-            </button>
+            </button>}
           </li>
         ))}
       </ul>

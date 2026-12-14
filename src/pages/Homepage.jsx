@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import UploadPlan from '../components/UploadPlan';
 import PlanList from '../components/PlanList';
+import ProjectLibrary from '../components/ProjectLibrary';
+import { isSupabaseConfigured } from '../services/supabaseClient';
 import { listPlans, deletePlan } from '../services/plansService';
 import Robert_bird_logo from '../assets/Robert_bird_logo.png';
 
@@ -12,7 +14,7 @@ const STEPS = [
   ['Check', 'Get governing clearances, authority rules and a risk ranking — filter by authority, interaction and work method.'],
 ];
 
-export default function HomePage({ onOpenPlan }) {
+export default function HomePage({ onOpenPlan, onQuickLookup }) {
   const [plans, setPlans] = useState([]);
   const [error, setError] = useState(null);
   const [newId, setNewId] = useState(null);
@@ -21,6 +23,7 @@ export default function HomePage({ onOpenPlan }) {
     listPlans().then(setPlans).catch((e) => setError(`Could not load plans: ${e.message ?? e}`));
   }, []);
 
+  const openPlan=(plan,options={})=>onOpenPlan(plan,{...options,readOnly:!isSupabaseConfigured&&plans.some(p=>p.drawing_id===plan.drawing_id&&p.revision_order>plan.revision_order)});
   return (
     <div className="home">
       <section className="home__hero">
@@ -32,23 +35,38 @@ export default function HomePage({ onOpenPlan }) {
           <em>before</em> the ground does it for you.
         </h1>
         <p className="home__sub">
-          Highlight where your proposed asset interacts with an existing asset on your BYDA plan,
-          and get the governing clearance rules, risk rating and additional notes for the relevant.
+          Check preliminary clearance requirements and excavation guidance for proposed and existing
+          underground services, with or without a BYDA or design plan.
         </p>
       </section>
 
-      <UploadPlan
-        onUploaded={(plan) => {
-          // Add it to the list and let the user open it with the Open button.
-          setPlans((p) => [plan, ...p]);
-          setNewId(plan.id);
-        }}
-        onOpenExisting={onOpenPlan}
-      />
+      <section className="workflow-choices" aria-label="Choose your workflow">
+        <article className="workflow-choice">
+          <h2>Plan-based assessment</h2>
+          <p>Upload a BYDA or design plan, highlight interactions and generate a report.</p>
+          <UploadPlan
+            compact
+            onUploaded={(plan) => {
+              setPlans((p) => [plan, ...p]);
+              setNewId(plan.id);
+            }}
+            onOpenExisting={openPlan}
+          />
+        </article>
+        <article className="workflow-choice workflow-choice--quick">
+          <h2>Quick clearance lookup</h2>
+          <p>Select assets and retrieve preliminary clearance and excavation guidance without a drawing.</p>
+          <button type="button" className="btn btn--primary workflow-choice__action" onClick={onQuickLookup}>Check clearances</button>
+        </article>
+      </section>
 
       {error && <p className="home__error">{error}</p>}
 
-      {plans.length > 0 && (
+      {!isSupabaseConfigured && <ProjectLibrary plans={plans} onOpen={openPlan}
+        onUploaded={plan=>{setPlans(p=>[plan,...p]);setNewId(plan.id);}}
+        onDelete={async plan=>{try{await deletePlan(plan);setPlans(p=>p.filter(x=>x.id!==plan.id));}catch(e){setError(e.message);}}}
+      />}
+      {isSupabaseConfigured && plans.length > 0 && (
         <PlanList
           plans={plans}
           highlightId={newId}
