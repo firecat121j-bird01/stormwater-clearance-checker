@@ -11,12 +11,21 @@ export const OWNERS = [
   { id: 'telstra', name: 'Telstra', rules: 'telecoms', verified: true },
   { id: 'optus', name: 'Optus', rules: 'telecoms', verified: true },
   { id: 'nbn', name: 'NBN Co', rules: null, verified: false },
-  { id: 'aarnet', name: 'AARNet', rules: null, verified: false },
+  { id: 'aarnet', name: 'AARNet / other fibre carrier', rules: null, verified: false },
+  { id: 'vocus', name: 'Vocus (incl. former TPG fibre, PIPE, AAPT, Nextgen)', rules: null, verified: false },
+  { id: 'tpg', name: 'TPG Telecom (mobile sites)', rules: null, verified: false },
   { id: 'ausgrid', name: 'Ausgrid', rules: 'ausgrid', verified: true },
   { id: 'endeavour', name: 'Endeavour Energy', rules: null, verified: false },
+  { id: 'transgrid', name: 'Transgrid', rules: null, verified: false },
+  { id: 'essential', name: 'Essential Energy', rules: null, verified: false },
+  { id: 'private_network', name: 'Private / embedded network', rules: null, verified: false },
   { id: 'jemena', name: 'Jemena', rules: 'jemena', verified: true },
+  { id: 'jemena_hp', name: 'Jemena high-pressure pipeline', rules: null, verified: false },
   { id: 'apa', name: 'APA Group', rules: null, verified: false },
+  { id: 'fuel_pipelines', name: 'Fuel pipeline operator', rules: null, verified: false },
   { id: 'sydney_water', name: 'Sydney Water', rules: 'sydney_water', verified: true },
+  { id: 'waternsw', name: 'WaterNSW', rules: null, verified: false },
+  { id: 'private_recycled', name: 'Private recycled water scheme', rules: null, verified: false },
   { id: 'hunter_water', name: 'Hunter Water', rules: null, verified: false },
   { id: 'council', name: 'Local council', rules: 'council', verified: true },
   { id: 'private', name: 'Private property owner', rules: null, verified: false },
@@ -29,10 +38,10 @@ export const OWNER_BY_ID = Object.fromEntries(OWNERS.map((o) => [o.id, o]));
 // Owners offered for a service type / asset key, most likely first. Unknown
 // and Other are always offered.
 const BY_TYPE = {
-  telecommunications: ['telstra', 'optus', 'nbn', 'aarnet'],
-  electrical: ['ausgrid', 'endeavour'],
-  gas: ['jemena', 'apa'],
-  water: ['sydney_water', 'hunter_water'],
+  telecommunications: ['telstra', 'optus', 'nbn', 'vocus', 'aarnet', 'tpg'],
+  electrical: ['ausgrid', 'endeavour', 'transgrid', 'essential', 'private_network'],
+  gas: ['jemena', 'jemena_hp', 'apa', 'fuel_pipelines'],
+  water: ['sydney_water', 'waternsw', 'private_recycled', 'hunter_water'],
   trees_structures: ['council', 'private'],
 };
 const BY_KEY = {

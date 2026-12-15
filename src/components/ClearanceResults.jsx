@@ -14,6 +14,8 @@ import { useMemo, useState } from 'react';
 import RiskBadge from './RiskBadge';
 import SectionView from './SectionView';
 import ExcavationGuide from './ExcavationGuide';
+import AuthorityRuleFinder from './AuthorityRuleFinder';
+import { finderAuthorityForOwner } from '../utils/authorityRegister';
 import ChipFilter, { pass } from './ChipFilter';
 import {
   labelForKey, nominalDepthFor, assessSection,
@@ -342,6 +344,14 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         >
           Excavation guide
         </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'authority'}
+          className={`tab ${tab === 'authority' ? 'tab--on' : ''}`}
+          onClick={() => setTab('authority')}
+        >
+          Authority rules
+        </button>
         {!referenceOnly && <button
           role="tab"
           aria-selected={tab === 'section'}
@@ -351,6 +361,19 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
           Section view
         </button>}
       </div>
+
+      {tab === 'authority' && (
+        <div className="tab-panel">
+          <p className="arf__intro">
+            Every authority's own rules, including trees, structures, light poles and excavation.
+            Opens on the owner of the first nearby service that has rules.
+          </p>
+          <AuthorityRuleFinder
+            compact
+            initialAuthority={(group?.existing ?? []).map((e) => finderAuthorityForOwner(e.existing_authority)).find(Boolean) ?? ''}
+          />
+        </div>
+      )}
 
       {tab === 'clearances' && (
         <div className="tab-panel">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import UploadPlan from '../components/UploadPlan';
 import PlanList from '../components/PlanList';
 import ProjectLibrary from '../components/ProjectLibrary';
+import { AUTHORITIES } from '../utils/authorityRegister';
 import { isSupabaseConfigured } from '../services/supabaseClient';
 import { listPlans, deletePlan } from '../services/plansService';
 import Robert_bird_logo from '../assets/Robert_bird_logo.png';
@@ -14,7 +15,7 @@ const STEPS = [
   ['Check', 'Get governing clearances, authority rules and a risk ranking — filter by authority, interaction and work method.'],
 ];
 
-export default function HomePage({ onOpenPlan, onQuickLookup }) {
+export default function HomePage({ onOpenPlan, onQuickLookup, onAuthorities }) {
   const [plans, setPlans] = useState([]);
   const [error, setError] = useState(null);
   const [newId, setNewId] = useState(null);
@@ -65,6 +66,9 @@ export default function HomePage({ onOpenPlan, onQuickLookup }) {
           <h2>Quick clearance lookup</h2>
           <p>Pick the assets to get preliminary clearance and excavation guidance. No plan, measurements or report.</p>
           <button type="button" className="btn btn--ghost workflow-choice__action" onClick={onQuickLookup}>Quick lookup →</button>
+          <p className="workflow-choice__also">
+            Or browse the <button type="button" className="linkish" onClick={onAuthorities}>{AUTHORITIES.length} authorities and their rules</button>.
+          </p>
         </aside>
       </section>
 

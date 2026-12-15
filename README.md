@@ -141,6 +141,37 @@ larger pipes with less clearance than smaller ones). Use
   for the service types involved is under a collapsed "Other references". Filter
   by asset, owner and activity.
 
+## Authorities (Project A register) and authority rule finder
+
+The **Authorities** page (top bar, or the link under *Quick lookup* on the home
+page) lists every authority in the Project A brief from
+`csvData/authorities.csv`: assets, where in Sydney, the key rule, guideline
+edition and link, how the data is obtained, phase, confidence and whether the
+winter tool already covered it. Filter by category, phase, "not fully in the
+winter tool" or search text.
+
+*See N rules* on a card opens the **authority rule finder** (what you are
+installing → authority → existing service) on that authority. The finder is
+also a tab, *Authority rules*, in the results of the plan review and the quick
+lookup, opened on the owner of the first nearby service that has rules.
+
+- `csvData/authorities.csv` — the register. App columns: `id`, `owner_id`
+  (owner in `src/data/assetOwners.js`) and `rule_finder_authorities`
+  (`;`-separated names in the rule data).
+- `src/data/authorityRules.js` — 118 rules, generated from the `Website Rules
+  (New)` sheet of the services clearance workbook. Regenerate with
+  `python3 tools/generate_authority_rules.py "/path/to/02-01-Services Clearance Database-vC.xlsx"`
+  (do not edit by hand).
+- `src/utils/authorityRegister.js`, `src/utils/authorityFinder.js`,
+  `src/components/AuthorityRuleFinder.jsx`, `src/pages/AuthoritiesPage.jsx`.
+
+The new authorities (Transgrid, Essential Energy, private networks, Vocus, TPG,
+Jemena high-pressure, fuel pipelines, WaterNSW, private recycled water) can be
+picked as asset owners. They are "new candidate" owners: the clearance
+calculation keeps the asset-type values for them and flags the pair, and their
+own rules are shown in the rule finder. `npm run check-data` validates the
+register.
+
 ## Asset-owner tree clearances
 
 `csvData/tree_rules.csv` holds asset-owner requirements between a tree and the

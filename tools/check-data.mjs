@@ -160,6 +160,34 @@ if (noClause.length) {
 }
 
 // ---- published clearance table ------------------------------------------------
+
+// ---- authority register (Project A: csvData/authorities.csv) ----
+{
+  const rows = parseCsv(read('csvData/authorities.csv'));
+  const ownersSrc = read('src/data/assetOwners.js');
+  const ownerIds = new Set([...ownersSrc.matchAll(/id: '([a-z_]+)'/g)].map((m) => m[1]));
+  const ruleSrc = read('src/data/authorityRules.js');
+  const finderNames = new Set([...ruleSrc.matchAll(/"authority": "([^"]+)"/g)].map((m) => m[1]));
+  const seen = new Set();
+  const noLink = [];
+  rows.forEach((r, i) => {
+    const at = `authorities.csv row ${i + 2} (${r.id || 'no id'})`;
+    if (!/^[a-z0-9_]+$/.test(r.id ?? '')) err(at, 'id must be lower_snake_case');
+    else if (seen.has(r.id)) err(at, 'duplicate id');
+    seen.add(r.id);
+    for (const f of ['category', 'authority', 'key_rule', 'guideline']) if (!r[f]) err(at, `missing ${f}`);
+    if (!['1', '2', '3'].includes(r.phase)) err(at, `phase "${r.phase}" must be 1, 2 or 3`);
+    if (!/^(y|n|partly)/i.test(r.in_winter_tool ?? '')) err(at, `in_winter_tool "${r.in_winter_tool}" must start with Y, N or Partly`);
+    if (r.owner_id && !ownerIds.has(r.owner_id)) err(at, `owner_id "${r.owner_id}" is not in src/data/assetOwners.js`);
+    for (const n of (r.rule_finder_authorities ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+      if (!finderNames.has(n)) err(at, `rule finder authority "${n}" has no rules in src/data/authorityRules.js`);
+    }
+    if (!r.url) noLink.push(r.id);
+    else if (!/^https:\/\//.test(r.url)) warn(at, `link "${r.url}" is not https`);
+  });
+  if (noLink.length) warn('authorities.csv', `no guideline link for ${noLink.join(', ')}`);
+}
+
 const { clearances, labels } = CLEARANCE_DATA;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const KNOWN_DOCS = sources.map((s) => s.url).filter(Boolean);
