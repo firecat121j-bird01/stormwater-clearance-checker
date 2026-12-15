@@ -1,3 +1,4 @@
+import { positionOptionsFor } from '../utils/authorityRules';
 import { useState, useEffect, useRef } from 'react';
 import AssetNoteForm from '../components/AssetNoteForm';
 import ClearanceResults from '../components/ClearanceResults';
@@ -23,8 +24,11 @@ export default function QuickLookupPage({ onBack }) {
     setFormVersion((v) => v + 1);
     setEditing(true);
   };
+  // Position only counts where a rule depends on it (see positionOptionsFor).
   const incomplete = group?.existing?.some((e) =>
-    e.orientation === 'unknown' || !e.position || e.position === 'unspecified' || e.position === 'unknown');
+    e.orientation === 'unknown'
+    || (positionOptionsFor(e.existing_key).length > 0
+      && (!e.position || e.position === 'unspecified' || e.position === 'unknown')));
   const proposedOwner = group ? ownerOf(group.proposed_authority) : null;
   return (
     <div className="quick-lookup">

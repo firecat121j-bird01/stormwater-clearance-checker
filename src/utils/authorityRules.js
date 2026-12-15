@@ -106,3 +106,16 @@ export function rulesForPair(existingKey, existingEntry) {
 export function ruleAuthority(rule, assetAuthority) {
   return rule.authority === 'any' ? assetAuthority : rule.authority;
 }
+
+// Positions (above / below / beside / unknown) that change which rules apply to
+// this existing service. The form only asks for position when this is not
+// empty, and only offers these values.
+const POSITION_RELS = ['above', 'below', 'beside', 'unknown'];
+export function positionOptionsFor(existingKey) {
+  const assets = ASSETS_FOR_KEY[existingKey] ?? [];
+  const used = new Set(
+    RULES.filter((r) => assets.includes(r.existing_asset) && POSITION_RELS.includes(r.relationship))
+      .map((r) => r.relationship),
+  );
+  return POSITION_RELS.filter((p) => used.has(p));
+}

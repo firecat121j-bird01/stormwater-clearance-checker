@@ -388,9 +388,12 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
             <ChipFilter label="Authority" selected={authFilter} onChange={setAuthFilter}
               counts={counts.auth}
               options={AUTH_OPTIONS.filter((a) => counts.auth[a.value])} />
-            <ChipFilter label="Position" selected={posFilter} onChange={setPosFilter}
-              counts={counts.pos}
-              options={POSITION_FILTERS.filter((o) => counts.pos[o.value])} />
+            {/* Only useful once at least one pair has a recorded position. */}
+            {Object.keys(counts.pos).some((k) => k !== 'unspecified') && (
+              <ChipFilter label="Position" selected={posFilter} onChange={setPosFilter}
+                counts={counts.pos}
+                options={POSITION_FILTERS.filter((o) => counts.pos[o.value])} />
+            )}
             <ChipFilter label="Work method" selected={methodFilter} onChange={setMethodFilter}
               counts={counts.method}
               options={WORK_METHODS.filter((o) => counts.method[o.value])} />

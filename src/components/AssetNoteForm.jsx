@@ -20,6 +20,7 @@ import { Fragment, useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey, STRUCTURE_TYPES } from '../utils/featureRules';
 import { assetsFor, ownersFor, ownerOf } from '../data/assetOwners';
+import { positionOptionsFor } from '../utils/authorityRules';
 
 const { taxonomy } = CLEARANCE_DATA;
 const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
@@ -31,6 +32,18 @@ const POSITIONS = [
   { value: 'beside', label: 'Beside it (same level)' },
   { value: 'unknown', label: 'Location unknown — not yet potholed' },
 ];
+
+// Why the position question is asked for this service.
+function positionHint(key) {
+  const opts = positionOptionsFor(key);
+  const parts = [];
+  if (opts.includes('above')) parts.push('passing above it');
+  if (opts.includes('below')) parts.push('passing below it');
+  if (opts.includes('beside')) parts.push('running beside it');
+  const pos = parts.length ? `Extra rules apply when ${parts.join(' or ')}.` : '';
+  const unk = opts.includes('unknown') ? ' Choose "Location unknown" if it has not been potholed: stricter hold rules apply.' : '';
+  return (pos + unk).trim();
+}
 
 function MmField({ label, value, onChange, placeholder, hint }) {
   return (
@@ -272,7 +285,8 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
         existing_authority: r.owner,
         // Trees and footings are point features beside the trench.
         orientation: isFeatureKey(r.key) ? 'parallel' : r.orientation,
-        ...(isFeatureKey(r.key) ? {} : { position: r.position }),
+        // Position is only asked (and kept) where a rule depends on it.
+        ...(isFeatureKey(r.key) ? {} : { position: positionOptionsFor(r.key).length ? r.position : 'unspecified' }),
         ...(r.orientation === 'skew' && !isFeatureKey(r.key) ? { skew_angle_deg: parseFloat(r.skew_angle_deg) } : {}),
         ...(r.key === 'tree' ? { tree: r.tree ?? {} } : {}),
         ...(r.key === 'foundation' ? { foundation: r.foundation ?? {} } : {}),
@@ -386,17 +400,22 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
                 </p>
               )}
 
-              <label className="form-field position-field">
-                <span className="form-field__label">Position relative to the proposed service</span>
-                <select
-                  value={row.position ?? 'unspecified'}
-                  onChange={(e) => updateRow(i, { ...row, position: e.target.value })}
-                >
-                  {POSITIONS.map((p) => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </select>
-              </label>
+              {positionOptionsFor(row.key).length > 0 && (
+                <label className="form-field position-field">
+                  <span className="form-field__label">Position relative to the proposed service</span>
+                  <select
+                    value={row.position ?? 'unspecified'}
+                    onChange={(e) => updateRow(i, { ...row, position: e.target.value })}
+                  >
+                    {POSITIONS.filter((p) => p.value === 'unspecified'
+                      || p.value === row.position
+                      || positionOptionsFor(row.key).includes(p.value)).map((p) => (
+                      <option key={p.value} value={p.value}>{p.label}</option>
+                    ))}
+                  </select>
+                  <span className="form-field__hint">{positionHint(row.key)}</span>
+                </label>
+              )}
               </>)}
 
               {canMeasure(row) && (
