@@ -226,14 +226,17 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   }
 
   const published = lookupClearance(proposedKey, key);
+  // A specific owner picked in the form: only its own rules (and general
+  // 'any' rules) apply. Unknown / other / not recorded: every owner's rules
+  // for this asset type apply, the conservative choice.
+  const specificOwner = owner && owner.id !== 'unknown' && owner.id !== 'other';
   const ruleOwner = owner?.rules ?? typeAuthority;
-  const rules = rulesForPair(key, entry).map((r) => ({
+  const rules = rulesForPair(key, entry, proposedKey, specificOwner ? (owner.rules ?? '__none__') : null).map((r) => ({
     ...r,
     displayAuthority: ruleAuthority(r, ruleOwner),
-    // Recorded for a different owner than the one picked (e.g. council rules
-    // on a Sydney Water stormwater main). Still applied: never lowers a value.
-    otherOwner: owner?.verified && r.authority !== 'any' && r.authority !== owner.rules,
   }));
+  // The owner's own requirement for this pair (not a general 'any' rule).
+  const ownRules = specificOwner ? rules.filter((r) => r.authority === owner.rules) : [];
   const separation = rules.filter((r) => r.kind === 'separation');
   // Keep the two datasets apart: the asset owner's / authority requirement
   // (owner-published figure and CSV authority rules) and general secondary
@@ -270,12 +273,18 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   if (rules.some((r) => r.kind === 'hold')) {
     risk.factors.push('Location is unknown — a hold point applies until the asset is potholed.');
   }
-  // Owner with no verified requirements in the dataset.
-  const ownerVerified = owner ? owner.verified : null;
-  if (owner && !owner.verified) {
-    risk.factors.push(owner.id === 'unknown'
-      ? 'Asset owner not confirmed — values are for this asset type. Confirm the owner (BYDA response) and their requirements before relying on them.'
-      : `No requirements are recorded for ${owner.name} — values shown are for this asset type from other owners and general guidance, not verified for ${owner.name}. Confirm with ${owner.name}.`);
+  // Whether the picked owner's own requirement is behind this pair.
+  //   true   the owner has a rule for this pair
+  //   false  owner unknown, or no rule of that owner's for this pair
+  //   null   no owner recorded (sections saved before owners existed)
+  const ownerVerified = !owner ? null : specificOwner ? ownRules.length > 0 : false;
+  const confText = published.confidence ? `${String(published.confidence).toLowerCase()} confidence` : 'confidence not rated';
+  if (owner && !specificOwner) {
+    risk.factors.push('Asset owner not confirmed — values are for this asset type, from any owner\'s rules and general guidance. Confirm the owner (BYDA response) and their requirements before relying on them.');
+  } else if (specificOwner && !ownRules.length) {
+    risk.factors.push(isSecondary(published.register)
+      ? `No ${owner.name} requirement is recorded for this pair — the SOCC general figure is used as a fallback (${confText}). Confirm the clearance with ${owner.short ?? owner.name}.`
+      : `No ${owner.name} requirement is recorded for this pair — the published figure for this asset type is used. Confirm the clearance with ${owner.name}.`);
   }
   // Interaction types beyond parallel / perpendicular.
   if (entry.orientation === 'skew') {
@@ -302,12 +311,12 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   }
   // Only secondary guidance behind the value: the owner must confirm it.
   const secondaryOnly = secondary && !values.owner.present && published.status !== 'none';
-  if (secondaryOnly) {
+  if (secondaryOnly && !(specificOwner && !ownRules.length)) {
     risk.factors.push('No asset-owner requirement is recorded for this pair — the value is general guidance only. Confirm the owner-specific clearance before design sign-off.');
   }
 
   return {
-    key, entry, authority, owner, ownerVerified, relationships, published, rules, risk, values, secondaryOnly,
+    key, entry, authority, owner, ownerVerified, ownRules, relationships, published, rules, risk, values, secondaryOnly,
     governing: entry.orientation === 'connection' ? {
       h: null, v: null, hBasis: null, vBasis: null, status: 'connection',
     } : {

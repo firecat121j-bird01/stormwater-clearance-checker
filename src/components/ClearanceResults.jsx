@@ -21,8 +21,9 @@ import {
   labelForKey, nominalDepthFor, assessSection,
 } from '../utils/clearanceEngine';
 import { AUTHORITIES, RELATIONSHIPS, WORK_METHODS, labelFor } from '../data/dropdownOptions';
-import { citeText, versionText, refTypeLabel, isUnofficialUrl } from '../utils/sources';
-import { OWNERS, OWNER_BY_ID, ownerName } from '../data/assetOwners';
+import { citeText, versionText, refTypeLabel, isUnofficialUrl, isSecondary } from '../utils/sources';
+import { OWNERS, OWNER_BY_ID, ownerName, ownersFor, assetsFor, shortName } from '../data/assetOwners';
+import { CLEARANCE_DATA } from '../data/clearanceData';
 
 // Authority filter values: the picked asset owner when there is one, else the
 // authority for the asset type (notes saved before owners were recorded).
@@ -121,13 +122,32 @@ function ValueCell({ value, basis, published, secondary }) {
   );
 }
 
+const isSpecificOwner = (o) => !!o && o.id !== 'unknown' && o.id !== 'other';
+const confOf = (p) => (p.published.confidence ? `${String(p.published.confidence).toLowerCase()} confidence` : '');
+
+// The rules behind the governing values.
+const governingRules = (p) => [...new Set([p.governing.hBasis, p.governing.vBasis])]
+  .map((id) => p.rules.find((r) => r.id === id)).filter(Boolean);
+
 // Where the governing value comes from, in words.
 function basisOf(p) {
   if (p.published.status === 'calc') return { text: 'Calculated', cls: 'calc' };
   if (p.governing.status === 'connection') return { text: 'Junction', cls: 'calc' };
   if (p.published.status === 'none' && !p.values.owner.present) return { text: 'No data', cls: 'none' };
-  if (p.secondaryOnly) return { text: 'SOCC only · secondary', cls: 'secondary' };
-  if (p.ownerVerified === false) return { text: 'Asset type · owner not verified', cls: 'secondary' };
+  const gov = governingRules(p);
+  if (isSpecificOwner(p.owner) && gov.some((r) => r.authority === p.owner.rules)) {
+    return { text: `${shortName(p.owner)} rule`, cls: 'owner' };
+  }
+  const conf = confOf(p);
+  if (p.secondaryOnly) {
+    return isSpecificOwner(p.owner)
+      ? { text: `No ${shortName(p.owner)} rule · SOCC fallback${conf ? ` · ${conf}` : ''}`, cls: 'secondary' }
+      : { text: `SOCC only · secondary${conf ? ` · ${conf}` : ''}`, cls: 'secondary' };
+  }
+  if (p.owner && !isSpecificOwner(p.owner)) return { text: 'Asset type · owner not confirmed', cls: 'secondary' };
+  if (isSpecificOwner(p.owner) && p.ownerVerified === false) {
+    return { text: `No ${shortName(p.owner)} rule · ${gov.length ? 'general rule' : 'published figure'}`, cls: 'secondary' };
+  }
   if (p.values.general) return { text: 'Owner rule (SOCC also shown)', cls: 'owner' };
   return { text: 'Asset owner', cls: 'owner' };
 }
@@ -135,14 +155,9 @@ function basisOf(p) {
 // Label for the owner / authority dataset row in the detail card.
 function ownerRowLabel(p) {
   if (!p.owner) return 'Asset owner / authority';
-  if (p.ownerVerified === false) return `Asset-type requirement (not verified for ${p.owner.name})`;
-  const rules = [p.values.owner.hBasis, p.values.owner.vBasis]
-    .map((b) => p.rules.find((r) => r.id === b)).filter(Boolean);
-  const onlyOtherOwners = rules.length > 0 && rules.length === [p.values.owner.hBasis, p.values.owner.vBasis].filter(Boolean).length
-    && rules.every((r) => r.otherOwner);
-  return onlyOtherOwners
-    ? `Authority requirement (recorded for another owner, not ${p.owner.name})`
-    : `${p.owner.name} / authority`;
+  if (!isSpecificOwner(p.owner)) return 'Authority requirement (any owner of this asset type)';
+  if (!p.ownRules?.length) return `Authority requirement (no ${p.owner.name} rule recorded)`;
+  return `${p.owner.name} / authority`;
 }
 
 // Citation for whatever a governing value is based on: a rule ID (with the
@@ -175,12 +190,113 @@ function SourceList({ sources, clause, fallback }) {
   ));
 }
 
+// Owners offered for one existing service: those that own this asset type.
+function ownerOptionsFor(p) {
+  const group = CLEARANCE_DATA.taxonomy.existing.find(
+    (g) => (!p.entry?.existing_type || g.type === p.entry.existing_type) && g.subtypes.some((x) => x.key === p.key),
+  );
+  if (!group) return [];
+  return ownersFor(group).filter((o) => assetsFor(group, o.id).some((x) => x.key === p.key));
+}
+
+// Owner picker in the summary table: changing it re-runs the check with that
+// owner's rules (SOCC general guidance where the owner has none).
+function OwnerPicker({ p, onChange }) {
+  const opts = ownerOptionsFor(p);
+  if (!opts.length) return <OwnerTag p={p} />;
+  return (
+    <select
+      className="owner-picker"
+      aria-label={`Owner of ${labelForKey(p.key)}`}
+      value={p.owner?.id ?? ''}
+      onChange={(e) => onChange(p.index, e.target.value)}
+    >
+      {!p.owner && <option value="">Owner not recorded</option>}
+      {opts.map((o) => (
+        <option key={o.id} value={o.id}>{o.name}</option>
+      ))}
+    </select>
+  );
+}
+
 function OwnerTag({ p }) {
   if (!p.owner) return null;
   return (
     <span className={`owner-tag ${p.ownerVerified === false ? 'owner-tag--unverified' : ''}`}>
       {p.owner.name}{p.ownerVerified === false ? ' · not verified' : ''}
     </span>
+  );
+}
+
+
+// The six-field data record behind a governing value (asset owner, clearance,
+// source, revision / clause, conditions, verification), one per distinct basis.
+function recordsFor(p) {
+  const bases = [...new Set([p.governing.hBasis, p.governing.vBasis])].filter(Boolean);
+  const out = [];
+  for (const b of bases) {
+    if (b === 'calc') continue;
+    if (b === 'published') {
+      const reg = p.published.register;
+      const secondary = isSecondary(reg);
+      out.push({
+        key: 'published',
+        owner: secondary ? `${reg.owner} — general guidance (fallback)` : reg?.owner ?? p.published.source?.doc ?? '—',
+        clearance: [`H ${fmt(p.published.h)}`, `V ${fmt(p.published.v)}`].join(' · ') + (secondary && confOf(p) ? ` · ${confOf(p)}` : ''),
+        sourceDoc: reg ? reg.title : p.published.source?.doc,
+        sourceUrl: reg?.url || p.published.source?.url,
+        revision: reg ? versionText(reg) : 'not recorded',
+        clause: p.published.source?.ref ?? '',
+        conditions: secondary
+          ? "General guidance from the SOCC table; the asset owner's own standard takes precedence."
+          : [p.published.hNote, p.published.vNote].filter(Boolean).join(' ') || 'None recorded',
+        checkedBy: '', checkedDate: '',
+      });
+      continue;
+    }
+    const r = p.rules.find((x) => x.id === b);
+    if (!r) continue;
+    const src = r.sources?.[0];
+    out.push({
+      key: r.id,
+      owner: r.authority === 'any' ? 'Any owner (general rule)' : labelFor(AUTH_OPTIONS, r.authority) || r.authority,
+      clearance: [r.min_horizontal_mm != null ? `H ${fmt(r.min_horizontal_mm)}` : null,
+        r.min_vertical_mm != null ? `V ${fmt(r.min_vertical_mm)}` : null].filter(Boolean).join(' · ') || '—',
+      ruleId: r.id,
+      sourceDoc: src ? (src.doc_number ? `${src.owner} ${src.doc_number} — ${src.title}` : `${src.owner} — ${src.title}`) : r.cited_as,
+      sourceUrl: src?.url,
+      revision: r.revision || (src ? versionText(src) : 'not recorded'),
+      clause: r.clause,
+      conditions: r.notes || r.requirement,
+      checkedBy: r.checked_by, checkedDate: r.checked_date,
+    });
+  }
+  return out;
+}
+
+function DataRecord({ p }) {
+  const recs = recordsFor(p);
+  if (!recs.length) return null;
+  return (
+    <details className="data-record">
+      <summary>Data record ({recs.length === 1 ? 'governing source' : `${recs.length} governing sources`})</summary>
+      {recs.map((rec) => (
+        <dl key={rec.key} className="data-record__list">
+          <dt>Asset owner</dt><dd>{rec.owner}{rec.ruleId ? <span className="basis-tag">{rec.ruleId}</span> : null}</dd>
+          <dt>Clearance</dt><dd>{rec.clearance}</dd>
+          <dt>Source</dt>
+          <dd>{rec.sourceUrl ? <a href={rec.sourceUrl} target="_blank" rel="noreferrer">{rec.sourceDoc}</a> : (rec.sourceDoc || 'Not recorded')}
+            {isUnofficialUrl(rec.sourceUrl) && <em className="src-warn"> (unofficial link)</em>}</dd>
+          <dt>Revision / clause</dt>
+          <dd>{rec.revision || 'Revision not recorded'}{' · '}{rec.clause || <span className="src-warn">clause not recorded</span>}</dd>
+          <dt>Conditions</dt><dd>{rec.conditions}</dd>
+          <dt>Verification</dt>
+          <dd>{rec.checkedBy || rec.checkedDate
+            ? <span className="verify verify--ok">Checked{rec.checkedBy ? ` by ${rec.checkedBy}` : ''}{rec.checkedDate ? `, ${rec.checkedDate}` : ''}</span>
+            : <span className="verify verify--todo">Not yet checked against the source</span>}</dd>
+        </dl>
+      ))}
+    </details>
   );
 }
 
@@ -201,16 +317,15 @@ function RuleCard({ rule, owner }) {
         <RiskBadge level={rule.base_risk} compact />
       </header>
       <p className="rule-card__req">{rule.requirement}</p>
-      {rule.otherOwner && owner && (
-        <p className="rule-card__owner-note">
-          Recorded for {labelFor(AUTH_OPTIONS, rule.authority)} assets; this asset&apos;s owner is {owner.name}.
-          Applied so the clearance is not reduced — confirm which requirement applies.
-        </p>
-      )}
       {rule.notes && <p className="rule-card__notes">{rule.notes}</p>}
       <p className="rule-card__source">
         <SourceList sources={rule.sources} clause={rule.clause} fallback={rule.cited_as} />
         {!rule.clause && <span className="src-warn"> · clause not recorded</span>}
+      </p>
+      <p className="rule-card__verify">
+        {rule.checked_by || rule.checked_date
+          ? <span className="verify verify--ok">Checked{rule.checked_by ? ` by ${rule.checked_by}` : ''}{rule.checked_date ? `, ${rule.checked_date}` : ''}</span>
+          : <span className="verify verify--todo">Not yet checked</span>}
       </p>
     </div>
   );
@@ -229,7 +344,7 @@ function SourceLink({ source, register }) {
   );
 }
 
-export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, referenceOnly = false, reportControls }) {
+export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, onOwnerChange, referenceOnly = false, reportControls }) {
   const [tab, setTab] = useState('clearances');
   const [authFilter, setAuthFilter] = useState(() => new Set());
   const [posFilter, setPosFilter] = useState(() => new Set());
@@ -432,7 +547,12 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
               <tbody>
                 {visiblePairs.map((p) => (
                   <tr key={p.index} className={p.measured?.status === 'fail' ? 'row--fail' : p.governing.status === 'tbn' ? 'row--warn' : ''}>
-                    <td>{labelForKey(p.key)}{p.owner ? <><br /><OwnerTag p={p} /></> : null}</td>
+                    <td>
+                      {labelForKey(p.key)}
+                      {onOwnerChange && p.published.status !== 'calc'
+                        ? <><br /><OwnerPicker p={p} onChange={onOwnerChange} /></>
+                        : p.owner ? <><br /><OwnerTag p={p} /></> : null}
+                    </td>
                     <td>{relText(p)}</td>
                     {p.governing.status === 'connection' ? (
                       <td className="num strong" colSpan={2}>Junction — n/a</td>
@@ -574,6 +694,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
               <ul className="factors">
                 {p.risk.factors.map((f, i) => <li key={i}>{f}</li>)}
               </ul>
+              <DataRecord p={p} />
               {(shown.length > 0 || hidden > 0) && (
                 <details className="pair-rules" open={filtersOn}>
                   <summary className="pair-rules__title">

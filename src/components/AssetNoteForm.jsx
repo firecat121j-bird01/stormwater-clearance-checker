@@ -300,7 +300,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
         <div className="note-form__head">
           <h3>{quickLookup ? 'Select assets' : editing ? 'Edit section' : 'Log the interaction'}</h3>
           <p>{quickLookup ? 'Choose the proposed and existing utility assets and their interaction. No drawing or account is required.' : editing ? 'Update the saved inputs and recheck clearances without redrawing the highlight.' : 'What are you installing, and what existing services are nearby?'}</p>
-          {editing && <p className="section-edit-hint">Changing the selected assets or interaction may clear related measurements and reset cross-section placements. Recheck these before exporting a report.</p>}
+          {editing && !quickLookup && <p className="section-edit-hint">Changing the selected assets or interaction may clear related measurements and reset cross-section placements. Recheck these before exporting a report.</p>}
           {error && <p className="section-action-error" role="alert">{error}</p>}
         </div>
 

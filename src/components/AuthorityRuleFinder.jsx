@@ -145,7 +145,9 @@ export default function AuthorityRuleFinder({ compact = false, initialAuthority 
                   <th className="num">Vertical / depth</th>
                   <th>Requirement</th>
                   <th>Source</th>
+                  <th>Revision / clause</th>
                   <th>Status</th>
+                  <th>Checked by / date</th>
                 </tr>
               </thead>
               <tbody>
@@ -177,9 +179,17 @@ export default function AuthorityRuleFinder({ compact = false, initialAuthority 
                       ) : (
                         r.source.doc
                       )}
+                    </td>
+                    <td>
+                      {r.revision || <span className="arf__sub">Revision not recorded</span>}
                       {r.clause && <span className="arf__sub">{r.clause}</span>}
                     </td>
                     <td><span className={statusClass(r.status)}>{r.status}</span></td>
+                    <td>
+                      {r.checkedBy || r.checkedDate
+                        ? <span className="verify verify--ok">{[r.checkedBy, r.checkedDate].filter(Boolean).join(', ')}</span>
+                        : <span className="verify verify--todo">Not yet checked</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -28,8 +28,8 @@ const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
 
 // ---- vocabularies (keep in step with the app) ------------------------------
 const REF_TYPES = ['owner', 'regulator', 'standard', 'legislation', 'local', 'secondary'];
-const AUTHORITIES = ['ausgrid', 'sydney_water', 'jemena', 'telecoms', 'council', 'other', 'any'];
-const EXISTING_ASSETS = ['lv_cable_protected', 'hv_cable_protected', 'ehv_cable', 'ausgrid_distribution',
+const AUTHORITIES = ['ausgrid', 'sydney_water', 'jemena', 'telstra', 'nbn', 'pipe', 'transgrid', 'endeavour', 'jemena_hp', 'council', 'other', 'any'];
+const EXISTING_ASSETS = ['lv_cable_protected', 'hv_cable_protected', 'ehv_cable', 'ausgrid_distribution', 'endeavour_distribution',
   'gas_main', 'water_main', 'sewer', 'telecommunications', 'existing_stormwater_pipe', 'existing_stormwater_pit'];
 const RELATIONSHIPS = ['any', 'crossing', 'parallel', 'above', 'below', 'beside', 'unknown', 'skew', 'connection'];
 const WORK_METHODS = ['any', 'mechanical_excavation', 'hand_excavation', 'vacuum_excavation', 'heavy_plant', 'installation_only'];
@@ -235,6 +235,40 @@ for (const fam of FAMILIES) {
 }
 
 // ---- report -----------------------------------------------------------------------
+// ---- revision / verification columns on every rule ----
+{
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const proposedKeys = new Set(CLEARANCE_DATA.taxonomy.proposed.flatMap((g) => g.subtypes.map((x) => x.key)));
+  const files = ['clearance_rules.csv', 'tree_rules.csv', 'structure_rules.csv', 'authority_rule_checks.csv'];
+  const counts = [];
+  for (const f of files) {
+    const rows = parseCsv(read(`csvData/${f}`));
+    let checked = 0;
+    rows.forEach((r, i) => {
+      const at = `${f} row ${i + 2} (${r.id || 'no id'})`;
+      for (const col of ['revision', 'checked_by', 'checked_date']) if (!(col in r)) err(at, `missing column ${col}`);
+      if (r.checked_date && !ISO.test(r.checked_date)) err(at, `checked_date "${r.checked_date}" must be YYYY-MM-DD`);
+      if (r.checked_date && !r.checked_by) warn(at, 'checked_date without checked_by');
+      if (r.checked_by && !r.checked_date) warn(at, 'checked_by without checked_date');
+      if (r.checked_by && r.checked_date) checked++;
+      if (f === 'clearance_rules.csv') {
+        for (const k of (r.proposed_assets ?? '').split(';').map((x) => x.trim()).filter(Boolean)) {
+          if (!proposedKeys.has(k)) err(at, `proposed asset "${k}" is not a proposed service key`);
+        }
+      }
+    });
+    if (f === 'authority_rule_checks.csv') {
+      const ids = new Set([...read('src/data/authorityRules.js').matchAll(/"id": "([^"]+)"/g)].map((m) => m[1]));
+      const have = new Set(rows.map((r) => r.id));
+      for (const r of rows) if (!ids.has(r.id)) err(`${f} (${r.id})`, 'rule id not in src/data/authorityRules.js');
+      const missing = [...ids].filter((id) => !have.has(id));
+      if (missing.length) warn(f, `no row for ${missing.length} rule(s): ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? '…' : ''}`);
+    }
+    counts.push(`${f} ${checked}/${rows.length}`);
+  }
+  warn('verification', `rules checked against source (checked_by and date filled): ${counts.join('; ')}`);
+}
+
 const strict = process.argv.includes('--strict');
 console.log(`Checked ${sources.length} sources, ${rules.length} rules, ${Object.keys(clearances).length} clearance rows.`);
 if (warnings.length) {

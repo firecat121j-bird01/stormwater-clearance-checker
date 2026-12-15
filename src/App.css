@@ -2130,3 +2130,22 @@ a { color: #277BAA; }
   .auth-grid { grid-template-columns: 1fr; }
   .topbar__tag { display: none; }
 }
+
+/* ---- Owner picker, data record and verification ---- */
+.owner-picker {
+  margin-top: 4px; max-width: 220px; padding: 3px 6px; font: inherit; font-size: 0.78rem;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--sheet);
+}
+.data-record { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--film); }
+.data-record > summary { padding: 6px 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--ink); }
+.data-record__list {
+  display: grid; grid-template-columns: 120px 1fr; gap: 4px 12px; margin: 0; padding: 8px 10px 10px;
+  border-top: 1px solid var(--line); font-size: 0.8rem; background: var(--sheet);
+}
+.data-record__list dt { color: var(--ink-faint); }
+.data-record__list dd { margin: 0; color: var(--ink); }
+.data-record__list .basis-tag { margin-left: 6px; }
+.verify { display: inline-block; padding: 1px 6px; border-radius: var(--radius); font-size: 0.75rem; }
+.verify--ok { background: #e3f1e7; color: var(--risk-low); }
+.verify--todo { background: #fbf3dc; color: #7a5b00; }
+.rule-card__verify { margin: 4px 0 0; }

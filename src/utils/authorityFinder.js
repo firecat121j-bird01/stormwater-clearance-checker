@@ -3,8 +3,20 @@
 // tools/generate_authority_rules.py.
 
 import { AUTHORITY_RULES } from '../data/authorityRules';
+import checksCsv from '../../csvData/authority_rule_checks.csv?raw';
+import { parseCsv } from './csv';
 
-const { rules, conditions } = AUTHORITY_RULES;
+// Revision and verification for each rule live in csvData/authority_rule_checks.csv
+// (not in the generated rules file), so regenerating from the workbook keeps them.
+const CHECKS = Object.fromEntries(parseCsv(checksCsv).map((c) => [c.id, c]));
+
+const conditions = AUTHORITY_RULES.conditions;
+const rules = AUTHORITY_RULES.rules.map((r) => ({
+  ...r,
+  revision: CHECKS[r.id]?.revision ?? '',
+  checkedBy: CHECKS[r.id]?.checked_by ?? '',
+  checkedDate: CHECKS[r.id]?.checked_date ?? '',
+}));
 
 export const CONDITIONS = conditions;
 

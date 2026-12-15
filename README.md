@@ -141,6 +141,37 @@ larger pipes with less clearance than smaller ones). Use
   for the service types involved is under a collapsed "Other references". Filter
   by asset, owner and activity.
 
+## Owner-specific rules, SOCC fallback and rule verification
+
+Each nearby service has an **owner** (picked in the form, or changed in the
+*Clearances* summary table, which re-runs the check). Rules in
+`csvData/clearance_rules.csv` belong to one owner (`authority`):
+
+- When an owner is picked, only **that owner's rules** and general rules
+  (`authority` = `any`) apply. Another owner's rule is not used for this asset.
+- Where the owner has no rule for the pair, the **SOCC** general figure is the
+  fallback, labelled e.g. "No Optus rule · SOCC fallback · medium confidence".
+- When the owner is unknown, every owner's rules for the asset type apply (the
+  conservative choice) and the pair is flagged "owner not confirmed".
+
+Telecoms: Telstra (TC-01..03), nbn (NB-01), PIPE Networks (PN-01) have their own
+separation rules; Optus, Vocus and AARNet use the SOCC fallback until a
+separation figure is recorded. Also added: Transgrid TG-05, Jemena
+high-pressure JH-01/02, Endeavour EE-02. `proposed_assets` limits a rule to
+some proposed services (blank = any).
+
+**Data record.** Each result has a *Data record* with the six fields: asset
+owner, clearance, source, revision / clause, conditions and verification.
+
+**Verification columns.** Every rule now has `revision`, `checked_by` and
+`checked_date` (YYYY-MM-DD) in `clearance_rules.csv`, `tree_rules.csv` and
+`structure_rules.csv`; the rule-finder rules use
+`csvData/authority_rule_checks.csv` (so regenerating the rules from the
+workbook keeps them). `revision` was filled from the source register where
+recorded; checked by / date start blank for the team to fill in when a rule is
+checked against the PDF. Unchecked rules show "Not yet checked".
+`npm run check-data` reports how many rules have been checked.
+
 ## Authorities (Project A register) and authority rule finder
 
 The **Authorities** page (top bar, or the link under *Quick lookup* on the home

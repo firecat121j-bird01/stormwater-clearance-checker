@@ -27,6 +27,8 @@ export const RULES = parseCsv(rawCsv).map((r) => ({
   min_horizontal_mm: toMm(r.min_horizontal_mm),
   min_vertical_mm: toMm(r.min_vertical_mm),
   source_ids: splitIds(r.source_ids),
+  // Proposed service keys the rule is limited to (blank: any proposed service).
+  proposed_assets: splitIds(r.proposed_assets),
   // Register entries for the cited documents (title, version, link, type).
   sources: sourcesFor(splitIds(r.source_ids)),
   refType: strongestRefType(sourcesFor(splitIds(r.source_ids))),
@@ -38,8 +40,8 @@ export const RULES = parseCsv(rawCsv).map((r) => ({
 
 // App service key -> CSV existing_asset values it is covered by.
 const ASSETS_FOR_KEY = {
-  elec_lv: ['lv_cable_protected', 'ausgrid_distribution'],
-  elec_hv: ['hv_cable_protected', 'ausgrid_distribution'],
+  elec_lv: ['lv_cable_protected', 'ausgrid_distribution', 'endeavour_distribution'],
+  elec_hv: ['hv_cable_protected', 'ausgrid_distribution', 'endeavour_distribution'],
   elec_ehv: ['ehv_cable'],
   gas_le75: ['gas_main'],
   gas_75_200: ['gas_main'],
@@ -90,14 +92,22 @@ export function relationshipsFor(existingEntry) {
 // regardless of work method. A rule for authority "any" applies whatever the
 // authority. Pairs without a published position still match "unknown" rules
 // only when the user said the location is unknown.
-export function rulesForPair(existingKey, existingEntry) {
+//
+// ownerRules: the rule authority code of the asset owner picked in the form
+// (e.g. 'telstra', 'nbn'). When given, only that owner's rules and general
+// ('any') rules apply: another owner's requirement is not used for this asset.
+// Pass null for an unknown or unrecorded owner: every owner's rules for the
+// asset type then apply (the conservative choice).
+export function rulesForPair(existingKey, existingEntry, proposedKey = null, ownerRules = null) {
   const assets = ASSETS_FOR_KEY[existingKey] ?? [];
   if (!assets.length) return [];
   const rels = relationshipsFor(existingEntry);
   return RULES.filter(
     (r) =>
       assets.includes(r.existing_asset) &&
-      (r.relationship === 'any' || rels.has(r.relationship)),
+      (r.relationship === 'any' || rels.has(r.relationship)) &&
+      (!r.proposed_assets.length || !proposedKey || r.proposed_assets.includes(proposedKey)) &&
+      (ownerRules == null || r.authority === 'any' || r.authority === ownerRules),
   );
 }
 

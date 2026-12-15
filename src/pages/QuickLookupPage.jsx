@@ -8,6 +8,8 @@ import { ownerOf } from '../data/assetOwners';
 export default function QuickLookupPage({ onBack }) {
   const [group, setGroup] = useState(null);
   const [editing, setEditing] = useState(true);
+  // Form contents to restore after the owner is changed in the results.
+  const [formSeed, setFormSeed] = useState(null);
   const [formVersion, setFormVersion] = useState(0);
   const [resultVersion, setResultVersion] = useState(0);
   const resultHeading = useRef(null);
@@ -21,6 +23,7 @@ export default function QuickLookupPage({ onBack }) {
   };
   const reset = () => {
     setGroup(null);
+    setFormSeed(null);
     setFormVersion((v) => v + 1);
     setEditing(true);
   };
@@ -42,7 +45,7 @@ export default function QuickLookupPage({ onBack }) {
         check, compliance assessment or plan report is generated. Results are not saved.
       </p>
       <div hidden={!editing}>
-        <AssetNoteForm key={formVersion} quickLookup saving={false} onSave={check} onCancel={onBack} />
+        <AssetNoteForm key={formVersion} quickLookup initialAnnotation={formSeed} saving={false} onSave={check} onCancel={onBack} />
       </div>
       {!editing && group && (
         <section className="quick-lookup__results" aria-label="Reference results">
@@ -64,7 +67,21 @@ export default function QuickLookupPage({ onBack }) {
             Owner selection provides context; the existing engine may show asset-type or other-owner
             guidance. Check source ownership and applicability. Risk labels are reference-level only.
           </p>
-          <ClearanceResults key={resultVersion} group={group} referenceOnly />
+          <ClearanceResults
+            key={resultVersion}
+            group={group}
+            referenceOnly
+            onOwnerChange={(i, owner) => {
+              const next = {
+                ...group,
+                existing: group.existing.map((e, j) => (j === i ? { ...e, existing_authority: owner } : e)),
+              };
+              setGroup(next);
+              // Keep "Edit selection" in step with the owner picked here.
+              setFormSeed(next);
+              setFormVersion((v) => v + 1);
+            }}
+          />
         </section>
       )}
     </div>

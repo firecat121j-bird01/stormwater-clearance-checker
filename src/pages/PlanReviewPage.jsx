@@ -277,6 +277,17 @@ export default function PlanReviewPage({ plan, onBack, readOnly = false, annotat
               group={selected}
               reportControls={{annotations,selectedId:selected.id,onSelect:a=>{setSelected(a);focusOn(a);},onDownload:handleDownloadReport,exporting}}
               referenceOnly={readOnly}
+              onOwnerChange={readOnly ? undefined : async (i, owner) => {
+                // Owner changes the rules, not the section geometry: keep placements.
+                const existing = (selected.existing ?? []).map((e, j) => (j === i ? { ...e, existing_authority: owner } : e));
+                try {
+                  const updated = await updateAnnotation(selected, { ...selected, existing }, undefined);
+                  setAnnotations((list) => list.map((a) => (a.id === updated.id ? updated : a)));
+                  setSelected(updated);
+                } catch (e) {
+                  setError('Could not change the owner: ' + (e.message ?? e));
+                }
+              }}
               sectionAssets={sectionAssets[selected.id]}
               onSectionAssetsChange={next=>{
                 if(readOnly)return;
