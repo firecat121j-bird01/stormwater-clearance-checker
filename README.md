@@ -141,6 +141,21 @@ larger pipes with less clearance than smaller ones). Use
   for the service types involved is under a collapsed "Other references". Filter
   by asset, owner and activity.
 
+## Results layout
+
+- **Clearances**: one line per nearby service (owner picker, H, V, basis,
+  risk, reference). **+ View details** opens that service's full card
+  (dataset comparison, risk factors, data record, authority rules).
+- **Excavation guide**: one card per authority document, so a table shows
+  once however many water, sewer or stormwater services are selected. Every
+  row is tagged with an activity; the **Construction activity** dropdown
+  (default *Trench excavation*) shows the rows for that activity, and the rest
+  sit under *Special conditions / additional references*. Building and
+  foundation guidance is not repeated: *Open building and foundation rules*
+  opens the rule finder on *New structure / foundation*.
+- **Home**: the plan-based assessment is the main card; the quick lookup is a
+  one-line strip under it.
+
 ## Owner-specific rules, SOCC fallback and rule verification
 
 Each nearby service has an **owner** (picked in the form, or changed in the

@@ -61,14 +61,11 @@ export default function HomePage({ onOpenPlan, onQuickLookup, onAuthorities }) {
             onOpenExisting={openPlan}
           />
         </article>
-        <aside className="workflow-choice workflow-choice--quick">
-          <span className="workflow-choice__badge workflow-choice__badge--muted">No drawing?</span>
-          <h2>Quick clearance lookup</h2>
-          <p>Pick the assets to get preliminary clearance and excavation guidance. No plan, measurements or report.</p>
-          <button type="button" className="btn btn--ghost workflow-choice__action" onClick={onQuickLookup}>Quick lookup →</button>
-          <p className="workflow-choice__also">
-            Or browse the <button type="button" className="linkish" onClick={onAuthorities}>{AUTHORITIES.length} authorities and their rules</button>.
-          </p>
+        <aside className="quick-strip" aria-label="Quick clearance lookup">
+          <strong className="quick-strip__title">Quick clearance lookup</strong>
+          <span className="quick-strip__text">No drawing? Select the assets and get applicable guidance. Or browse the{' '}
+            <button type="button" className="linkish" onClick={onAuthorities}>{AUTHORITIES.length} authorities</button>.</span>
+          <button type="button" className="btn btn--ghost btn--sm quick-strip__action" onClick={onQuickLookup}>Check clearances →</button>
         </aside>
       </section>
 

@@ -2149,3 +2149,20 @@ a { color: #277BAA; }
 .verify--ok { background: #e3f1e7; color: var(--risk-low); }
 .verify--todo { background: #fbf3dc; color: #7a5b00; }
 .rule-card__verify { margin: 4px 0 0; }
+
+/* ---- One line per service, detail on request ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.details-btn { white-space: nowrap; }
+.details-row > td { padding: 0 8px 14px; background: var(--film); }
+.details-row .pair-detail { margin: 0; }
+
+/* ---- Home: plan-based card on top, quick lookup as a one-line strip ---- */
+.workflow-choices { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.quick-strip {
+  display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px;
+  font-size: 14px;
+}
+.quick-strip__title { color: var(--ink); white-space: nowrap; }
+.quick-strip__text { flex: 1 1 280px; color: var(--ink-soft); }
+.quick-strip__action { margin-left: auto; white-space: nowrap; }

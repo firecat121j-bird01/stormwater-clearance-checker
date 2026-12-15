@@ -64,8 +64,9 @@ export default function QuickLookupPage({ onBack }) {
             Proposed asset owner is not verified in the dataset. Confirm the owner and its requirements.
           </p>}
           <p className="callout">
-            Owner selection provides context; the existing engine may show asset-type or other-owner
-            guidance. Check source ownership and applicability. Risk labels are reference-level only.
+            The owner picked for each service decides which rules apply. Where that owner has no
+            recorded rule, the SOCC general figure is the fallback and is labelled with its confidence.
+            Change an owner in the table to recheck. Risk labels are reference-level only.
           </p>
           <ClearanceResults
             key={resultVersion}

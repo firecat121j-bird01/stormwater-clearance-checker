@@ -48,6 +48,32 @@ export const ACTIVITIES = [
   { value: 'general', label: 'General' },
 ];
 
+// What the crew is doing on site, and which row activities apply to it.
+// Every excavation row carries one ACTIVITIES tag; the construction activity
+// picked in the guide shows the rows whose tag is in `applies`.
+export const CONSTRUCTION_ACTIVITIES = [
+  { value: 'trench', label: 'Trench excavation',
+    applies: ['mechanical', 'hand_vacuum', 'support', 'heavy_plant', 'compaction_breaking', 'general'] },
+  { value: 'boring', label: 'Boring / directional drilling',
+    applies: ['boring_piling', 'hand_vacuum', 'support', 'general'] },
+  { value: 'piling', label: 'Piling, piers and footings',
+    applies: ['boring_piling', 'hand_vacuum', 'heavy_plant', 'building_foundation', 'general'] },
+  { value: 'potholing', label: 'Potholing / locating only',
+    applies: ['hand_vacuum', 'support', 'general'] },
+  { value: 'reinstatement', label: 'Compaction and reinstatement',
+    applies: ['compaction_breaking', 'heavy_plant', 'general'] },
+  { value: 'tree', label: 'Tree planting or removal',
+    applies: ['tree_protection', 'mechanical', 'hand_vacuum', 'general'] },
+  { value: 'blasting', label: 'Blasting / rock breaking',
+    applies: ['blasting', 'compaction_breaking', 'general'] },
+  { value: 'all', label: 'All activities', applies: null },
+];
+export const DEFAULT_CONSTRUCTION = 'trench';
+export function activityApplies(construction, activity) {
+  const c = CONSTRUCTION_ACTIVITIES.find((x) => x.value === construction);
+  return !c?.applies || c.applies.includes(activity);
+}
+
 // Existing service key -> asset group.
 export function assetGroupForKey(key) {
   if (!key) return null;

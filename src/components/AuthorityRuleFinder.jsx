@@ -31,13 +31,16 @@ function firstConditionFor(authority) {
   return best;
 }
 
-export default function AuthorityRuleFinder({ compact = false, initialAuthority = '', title = 'Authority rules' }) {
-  const startCondition = firstConditionFor(initialAuthority);
+export default function AuthorityRuleFinder({ compact = false, initialAuthority = '', initialCondition = '', title = 'Authority rules' }) {
+  // A condition asked for by the caller wins, when the authority has rules for it.
+  const startCondition = initialCondition
+    && (!initialAuthority || authoritiesFor(initialCondition, { includeOther: true }).includes(initialAuthority))
+    ? initialCondition : firstConditionFor(initialAuthority);
   const [condition, setCondition] = useState(startCondition ?? 'Tree');
-  const [authority, setAuthority] = useState(startCondition ? initialAuthority : '');
+  const [authority, setAuthority] = useState(startCondition && initialAuthority ? initialAuthority : '');
   const [service, setService] = useState('');
   const [includeOther, setIncludeOther] = useState(
-    !!initialAuthority && !authoritiesFor(startCondition ?? 'Tree').includes(initialAuthority),
+    !!initialAuthority && !!startCondition && !authoritiesFor(startCondition).includes(initialAuthority),
   );
   const opts = { includeOther };
 

@@ -10,12 +10,13 @@
 // governs; both are shown). Filters narrow what is listed by authority,
 // interaction and work method; they never change the governing values.
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import RiskBadge from './RiskBadge';
 import SectionView from './SectionView';
 import ExcavationGuide from './ExcavationGuide';
 import AuthorityRuleFinder from './AuthorityRuleFinder';
 import { finderAuthorityForOwner } from '../utils/authorityRegister';
+import { authoritiesFor } from '../utils/authorityFinder';
 import ChipFilter, { pass } from './ChipFilter';
 import {
   labelForKey, nominalDepthFor, assessSection,
@@ -346,6 +347,15 @@ function SourceLink({ source, register }) {
 
 export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, onOwnerChange, referenceOnly = false, reportControls }) {
   const [tab, setTab] = useState('clearances');
+  // Rule finder opened from another tab on a given condition (e.g. Structure).
+  const [finderSeed, setFinderSeed] = useState(null);
+  // Services whose full detail is open under the summary row.
+  const [openDetails, setOpenDetails] = useState(() => new Set());
+  const toggleDetails = (i) => setOpenDetails((prev) => {
+    const next = new Set(prev);
+    if (next.has(i)) next.delete(i); else next.add(i);
+    return next;
+  });
   const [authFilter, setAuthFilter] = useState(() => new Set());
   const [posFilter, setPosFilter] = useState(() => new Set());
   const [methodFilter, setMethodFilter] = useState(() => new Set());
@@ -419,204 +429,8 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
     return out;
   }, [proposedKey, existingKeys]);
 
-  if (!group) {
-    return (
-      <section className="clearance-results">
-        <header className="clearance-results__header">
-          <h2>Clearance results</h2>
-          <p className="clearance-results__empty">
-            Select a highlight to see clearances and excavation guidance.
-          </p>
-        </header>
-      </section>
-    );
-  }
-
-  return (
-    <section className="clearance-results">
-      <header className="clearance-results__header">
-        <h2>Results</h2>
-        <p className="clearance-results__note">
-          Proposed: <strong>{labelForKey(proposedKey)}</strong>
-          {group.proposed_authority ? <> — Authority: <strong>{ownerName(group.proposed_authority)}</strong></> : null}
-        </p>
-      </header>
-
-      <div className="tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected={tab === 'clearances'}
-          className={`tab ${tab === 'clearances' ? 'tab--on' : ''}`}
-          onClick={() => setTab('clearances')}
-        >
-          Clearances
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === 'excavation'}
-          className={`tab ${tab === 'excavation' ? 'tab--on' : ''}`}
-          onClick={() => setTab('excavation')}
-        >
-          Excavation guide
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === 'authority'}
-          className={`tab ${tab === 'authority' ? 'tab--on' : ''}`}
-          onClick={() => setTab('authority')}
-        >
-          Authority rules
-        </button>
-        {!referenceOnly && <button
-          role="tab"
-          aria-selected={tab === 'section'}
-          className={`tab ${tab === 'section' ? 'tab--on' : ''}`}
-          onClick={() => setTab('section')}
-        >
-          Section view
-        </button>}
-      </div>
-
-      {tab === 'authority' && (
-        <div className="tab-panel">
-          <p className="arf__intro">
-            Every authority's own rules, including trees, structures, light poles and excavation.
-            Opens on the owner of the first nearby service that has rules.
-          </p>
-          <AuthorityRuleFinder
-            compact
-            initialAuthority={(group?.existing ?? []).map((e) => finderAuthorityForOwner(e.existing_authority)).find(Boolean) ?? ''}
-          />
-        </div>
-      )}
-
-      {tab === 'clearances' && (
-        <div className="tab-panel">
-          {/* Summary table — always shown; the quick reference lives here. */}
-          <h3 className="section-title">
-            Minimum separation summary
-            <span className="section-title__sub">
-              {labelForKey(proposedKey)} vs each nearby service
-            </span>
-          </h3>
-          <div className="filters">
-            <ChipFilter label="Authority" selected={authFilter} onChange={setAuthFilter}
-              counts={counts.auth}
-              options={AUTH_OPTIONS.filter((a) => counts.auth[a.value])} />
-            {/* Only useful once at least one pair has a recorded position. */}
-            {Object.keys(counts.pos).some((k) => k !== 'unspecified') && (
-              <ChipFilter label="Position" selected={posFilter} onChange={setPosFilter}
-                counts={counts.pos}
-                options={POSITION_FILTERS.filter((o) => counts.pos[o.value])} />
-            )}
-            <ChipFilter label="Work method" selected={methodFilter} onChange={setMethodFilter}
-              counts={counts.method}
-              options={WORK_METHODS.filter((o) => counts.method[o.value])} />
-            <ChipFilter label="Risk" selected={riskFilter} onChange={setRiskFilter}
-              counts={counts.risk}
-              options={RISK_FILTERS.filter((o) => counts.risk[o.value])} />
-            {Object.keys(counts.flag).length > 0 && (
-              <ChipFilter label="Needs attention" selected={flagFilter} onChange={setFlagFilter}
-                counts={counts.flag}
-                options={FLAG_FILTERS.filter((o) => counts.flag[o.value])} />
-            )}
-            <p className="filters__hint">
-              Work method only shows or hides that method&apos;s rules below; it never changes
-              clearances. The interaction type (parallel, perpendicular, skewed, connection) is set per service in the form.
-            </p>
-            {filtersOn && (
-              <button type="button" className="filters__clear" onClick={clearFilters}>
-                Clear filters
-              </button>
-            )}
-          </div>
-
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Existing service</th>
-                  <th>Interaction</th>
-                  <th className="num">Horizontal</th>
-                  <th className="num">Vertical</th>
-                  <th>Basis</th>
-                  <th>Risk</th>
-                  <th>Reference</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visiblePairs.map((p) => (
-                  <tr key={p.index} className={p.measured?.status === 'fail' ? 'row--fail' : p.governing.status === 'tbn' ? 'row--warn' : ''}>
-                    <td>
-                      {labelForKey(p.key)}
-                      {onOwnerChange && p.published.status !== 'calc'
-                        ? <><br /><OwnerPicker p={p} onChange={onOwnerChange} /></>
-                        : p.owner ? <><br /><OwnerTag p={p} /></> : null}
-                    </td>
-                    <td>{relText(p)}</td>
-                    {p.governing.status === 'connection' ? (
-                      <td className="num strong" colSpan={2}>Junction — n/a</td>
-                    ) : (<>
-                    <td className="num strong">
-                      <ValueCell value={p.governing.h} basis={p.governing.hBasis} published={p.published.h} secondary={!!p.values.general} />
-                      {p.measured && (p.measured.status === 'ok' || p.measured.status === 'fail') && (
-                        <span
-                          className={`measured-chip measured-chip--${p.measured.status}`}
-                          title={p.entry.measured_h?.method === 'plan' ? `Measured on the plan (scale ${p.entry.measured_h.scale})` : 'Entered by the engineer'}
-                        >
-                          {p.measured.status === 'ok' ? '✓' : '✗'} {(p.measured.mm / 1000).toFixed(2)} m {p.entry.measured_h?.method === 'plan' ? 'measured' : 'entered'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="num strong">
-                      <ValueCell value={p.governing.v} basis={p.governing.vBasis} published={p.published.v} secondary={!!p.values.general} />
-                    </td>
-                    </>)}
-                    <td>
-                      <span className={`basis basis--${basisOf(p).cls}`}>{basisOf(p).text}</span>
-                    </td>
-                    <td><RiskBadge level={p.risk.level} compact /></td>
-                    <td className="ref-cell">
-                      {isRule(p.governing.hBasis) || isRule(p.governing.vBasis) ? (
-                        <span title={[...new Set([p.governing.hBasis, p.governing.vBasis])].filter(Boolean).map((bs) => basisCite(p, bs)).join('\n')}>
-                          {[...new Set([p.governing.hBasis, p.governing.vBasis])].filter(isRule).map((bs) => basisCite(p, bs)).join('; ')}
-                        </span>
-                      ) : <SourceLink source={p.published.source} register={p.published.register} />}
-                    </td>
-                  </tr>
-                ))}
-                {visiblePairs.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="filters__none">
-                      No nearby services match these filters.{' '}
-                      <button type="button" className="link-btn" onClick={clearFilters}>Clear filters</button>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {visiblePairs.some((p) => isRule(p.governing.hBasis) || isRule(p.governing.vBasis)) && (
-            <p className="callout">
-              A rule ID next to a value (e.g. <span className="basis-tag">AG-01</span>) means an
-              authority rule governs. <span className="basis-tag basis-tag--secondary">SOCC</span> means
-              the value is general guidance from the SOCC guide (a secondary reference). The asset
-              owner&apos;s requirement and the SOCC figure are listed separately in the detail below;
-              the stricter governs.
-            </p>
-          )}
-
-          {visiblePairs.some((p) => p.governing.status === 'tbn') && (
-            <p className="callout callout--warn">
-              <strong>TBN</strong> = to be negotiated with the asset owner. No fixed
-              separation is published for that pair; contact the authority before work.
-            </p>
-          )}
-
-          {/* Per-pair detail with risk factors. */}
-          <div className="pair-detail-grid">
-          {visiblePairs.map((p) => {
+  // Full detail for one service, shown under its summary row on request.
+  const renderDetail = (p) => {
             const shown = rulesShown(p);
             const hidden = p.rules.length - shown.length;
             const published = p.published;
@@ -705,14 +519,233 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
               )}
             </div>
             );
-          })}
+  };
+
+  if (!group) {
+    return (
+      <section className="clearance-results">
+        <header className="clearance-results__header">
+          <h2>Clearance results</h2>
+          <p className="clearance-results__empty">
+            Select a highlight to see clearances and excavation guidance.
+          </p>
+        </header>
+      </section>
+    );
+  }
+
+  return (
+    <section className="clearance-results">
+      <header className="clearance-results__header">
+        <h2>Results</h2>
+        <p className="clearance-results__note">
+          Proposed: <strong>{labelForKey(proposedKey)}</strong>
+          {group.proposed_authority ? <> — Authority: <strong>{ownerName(group.proposed_authority)}</strong></> : null}
+        </p>
+      </header>
+
+      <div className="tabs" role="tablist">
+        <button
+          role="tab"
+          aria-selected={tab === 'clearances'}
+          className={`tab ${tab === 'clearances' ? 'tab--on' : ''}`}
+          onClick={() => setTab('clearances')}
+        >
+          Clearances
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'excavation'}
+          className={`tab ${tab === 'excavation' ? 'tab--on' : ''}`}
+          onClick={() => setTab('excavation')}
+        >
+          Excavation guide
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'authority'}
+          className={`tab ${tab === 'authority' ? 'tab--on' : ''}`}
+          onClick={() => setTab('authority')}
+        >
+          Authority rules
+        </button>
+        {!referenceOnly && <button
+          role="tab"
+          aria-selected={tab === 'section'}
+          className={`tab ${tab === 'section' ? 'tab--on' : ''}`}
+          onClick={() => setTab('section')}
+        >
+          Section view
+        </button>}
+      </div>
+
+      {tab === 'authority' && (
+        <div className="tab-panel">
+          <p className="arf__intro">
+            Every authority's own rules, including trees, structures, light poles and excavation.
+            Opens on the owner of the first nearby service that has rules.
+          </p>
+          <AuthorityRuleFinder
+            key={finderSeed?.n ?? 0}
+            compact
+            initialCondition={finderSeed?.condition ?? ''}
+            initialAuthority={finderSeed?.condition
+              ? ((group?.existing ?? []).map((e) => finderAuthorityForOwner(e.existing_authority))
+                .find((a) => a && authoritiesFor(finderSeed.condition, { includeOther: true }).includes(a)) ?? '')
+              : ((group?.existing ?? []).map((e) => finderAuthorityForOwner(e.existing_authority)).find(Boolean) ?? '')}
+          />
+        </div>
+      )}
+
+      {tab === 'clearances' && (
+        <div className="tab-panel">
+          {/* Summary table — always shown; the quick reference lives here. */}
+          <h3 className="section-title">
+            Minimum separation summary
+            <span className="section-title__sub">
+              {labelForKey(proposedKey)} vs each nearby service
+            </span>
+          </h3>
+          <div className="filters">
+            <ChipFilter label="Authority" selected={authFilter} onChange={setAuthFilter}
+              counts={counts.auth}
+              options={AUTH_OPTIONS.filter((a) => counts.auth[a.value])} />
+            {/* Only useful once at least one pair has a recorded position. */}
+            {Object.keys(counts.pos).some((k) => k !== 'unspecified') && (
+              <ChipFilter label="Position" selected={posFilter} onChange={setPosFilter}
+                counts={counts.pos}
+                options={POSITION_FILTERS.filter((o) => counts.pos[o.value])} />
+            )}
+            <ChipFilter label="Work method" selected={methodFilter} onChange={setMethodFilter}
+              counts={counts.method}
+              options={WORK_METHODS.filter((o) => counts.method[o.value])} />
+            <ChipFilter label="Risk" selected={riskFilter} onChange={setRiskFilter}
+              counts={counts.risk}
+              options={RISK_FILTERS.filter((o) => counts.risk[o.value])} />
+            {Object.keys(counts.flag).length > 0 && (
+              <ChipFilter label="Needs attention" selected={flagFilter} onChange={setFlagFilter}
+                counts={counts.flag}
+                options={FLAG_FILTERS.filter((o) => counts.flag[o.value])} />
+            )}
+            <p className="filters__hint">
+              Work method only shows or hides that method&apos;s rules below; it never changes
+              clearances. The interaction type (parallel, perpendicular, skewed, connection) is set per service in the form.
+            </p>
+            {filtersOn && (
+              <button type="button" className="filters__clear" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
           </div>
+
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Existing service</th>
+                  <th>Interaction</th>
+                  <th className="num">Horizontal</th>
+                  <th className="num">Vertical</th>
+                  <th>Basis</th>
+                  <th>Risk</th>
+                  <th>Reference</th>
+                  <th><span className="sr-only">Details</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiblePairs.map((p) => (
+                  <Fragment key={p.index}>
+                  <tr className={p.measured?.status === 'fail' ? 'row--fail' : p.governing.status === 'tbn' ? 'row--warn' : ''}>
+                    <td>
+                      {labelForKey(p.key)}
+                      {onOwnerChange && p.published.status !== 'calc'
+                        ? <><br /><OwnerPicker p={p} onChange={onOwnerChange} /></>
+                        : p.owner ? <><br /><OwnerTag p={p} /></> : null}
+                    </td>
+                    <td>{relText(p)}</td>
+                    {p.governing.status === 'connection' ? (
+                      <td className="num strong" colSpan={2}>Junction — n/a</td>
+                    ) : (<>
+                    <td className="num strong">
+                      <ValueCell value={p.governing.h} basis={p.governing.hBasis} published={p.published.h} secondary={!!p.values.general} />
+                      {p.measured && (p.measured.status === 'ok' || p.measured.status === 'fail') && (
+                        <span
+                          className={`measured-chip measured-chip--${p.measured.status}`}
+                          title={p.entry.measured_h?.method === 'plan' ? `Measured on the plan (scale ${p.entry.measured_h.scale})` : 'Entered by the engineer'}
+                        >
+                          {p.measured.status === 'ok' ? '✓' : '✗'} {(p.measured.mm / 1000).toFixed(2)} m {p.entry.measured_h?.method === 'plan' ? 'measured' : 'entered'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="num strong">
+                      <ValueCell value={p.governing.v} basis={p.governing.vBasis} published={p.published.v} secondary={!!p.values.general} />
+                    </td>
+                    </>)}
+                    <td>
+                      <span className={`basis basis--${basisOf(p).cls}`}>{basisOf(p).text}</span>
+                    </td>
+                    <td><RiskBadge level={p.risk.level} compact /></td>
+                    <td className="ref-cell">
+                      {isRule(p.governing.hBasis) || isRule(p.governing.vBasis) ? (
+                        <span title={[...new Set([p.governing.hBasis, p.governing.vBasis])].filter(Boolean).map((bs) => basisCite(p, bs)).join('\n')}>
+                          {[...new Set([p.governing.hBasis, p.governing.vBasis])].filter(isRule).map((bs) => basisCite(p, bs)).join('; ')}
+                        </span>
+                      ) : <SourceLink source={p.published.source} register={p.published.register} />}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm details-btn"
+                        aria-expanded={openDetails.has(p.index)}
+                        onClick={() => toggleDetails(p.index)}
+                      >
+                        {openDetails.has(p.index) ? '− Hide details' : '+ View details'}
+                      </button>
+                    </td>
+                  </tr>
+                  {openDetails.has(p.index) && (
+                    <tr className="details-row">
+                      <td colSpan={8}>{renderDetail(p)}</td>
+                    </tr>
+                  )}
+                  </Fragment>
+                ))}
+                {visiblePairs.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="filters__none">
+                      No nearby services match these filters.{' '}
+                      <button type="button" className="link-btn" onClick={clearFilters}>Clear filters</button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {visiblePairs.some((p) => isRule(p.governing.hBasis) || isRule(p.governing.vBasis)) && (
+            <p className="callout">
+              A rule ID next to a value (e.g. <span className="basis-tag">AG-01</span>) means an
+              authority rule governs. <span className="basis-tag basis-tag--secondary">SOCC</span> means
+              the value is general guidance from the SOCC guide (a secondary reference). The asset
+              owner&apos;s requirement and the SOCC figure are listed separately under + View details;
+              the stricter governs.
+            </p>
+          )}
+
+          {visiblePairs.some((p) => p.governing.status === 'tbn') && (
+            <p className="callout callout--warn">
+              <strong>TBN</strong> = to be negotiated with the asset owner. No fixed
+              separation is published for that pair; contact the authority before work.
+            </p>
+          )}
+
         </div>
       )}
 
       {tab === 'excavation' && (
         <div className="tab-panel">
           <ExcavationGuide proposedKey={proposedKey} existing={group.existing ?? []} reportControls={reportControls}
+            onOpenFinder={(condition) => { setFinderSeed((f) => ({ condition, n: (f?.n ?? 0) + 1 })); setTab('authority'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             summary={<div className="eg-separation">
               <h4>Minimum separation summary</h4>
               <p className="eg-meta">Separation is not the same as minimum powered excavation distance.</p>
@@ -726,8 +759,9 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                   </div>}
                 </div>
                 <details className="eg-separation__details">
-                  <summary>View details: source, conditions and reference basis</summary>
+                  <summary>+ View details: source, conditions and confidence</summary>
                   <p><strong>Reference basis:</strong> {basisOf(p).text}</p>
+                  <p><strong>Confidence:</strong> {p.published.confidence ? String(p.published.confidence).toLowerCase() : 'not rated'}{p.ownRules?.length ? ` · ${shortName(p.owner)} rule ${p.ownRules.map((r) => r.id).join(', ')}` : ''}</p>
                   {p.governing.status==='tbn' && <p className="callout callout--warn">TBN — to be negotiated with the asset owner.</p>}
                   {[...new Set([p.governing.hBasis,p.governing.vBasis])].filter(Boolean).map(bs=><p key={bs}>{basisCite(p,bs)}</p>)}
                   <p><SourceLink source={p.published.source} register={p.published.register}/></p>
