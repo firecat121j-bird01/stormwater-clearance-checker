@@ -60,12 +60,14 @@ function ownerIds(type, key) {
 // Include owners specific to individual assets, e.g. council for stormwater.
 export function ownersFor(group) {
   if (!group) return [];
+  if (group.owners) return group.owners.map(id => OWNER_BY_ID[id]);
   const ids = new Set(group.subtypes.flatMap(({ key }) => ownerIds(group.type, key)));
   return [...ids, 'unknown', 'other'].map((id) => OWNER_BY_ID[id]);
 }
 
 export function assetsFor(group, owner) {
   if (!group || !owner) return [];
+  if (group.owners) return group.owners.includes(owner) ? group.subtypes : [];
   if (owner === 'unknown' || owner === 'other') return group.subtypes;
   return group.subtypes.filter(({ key }) => ownerIds(group.type, key).includes(owner));
 }

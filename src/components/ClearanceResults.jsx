@@ -24,7 +24,7 @@ import {
 import { AUTHORITIES, RELATIONSHIPS, WORK_METHODS, labelFor } from '../data/dropdownOptions';
 import { citeText, versionText, refTypeLabel, isUnofficialUrl, isSecondary } from '../utils/sources';
 import { OWNERS, OWNER_BY_ID, ownerName, ownersFor, assetsFor, shortName } from '../data/assetOwners';
-import { CLEARANCE_DATA } from '../data/clearanceData';
+import { serviceGroups, isNewFeature } from '../data/serviceOptions';
 
 // Authority filter values: the picked asset owner when there is one, else the
 // authority for the asset type (notes saved before owners were recorded).
@@ -134,6 +134,7 @@ const governingRules = (p) => [...new Set([p.governing.hBasis, p.governing.vBasi
 function basisOf(p) {
   if (p.published.status === 'calc') return { text: 'Calculated', cls: 'calc' };
   if (p.governing.status === 'connection') return { text: 'Junction', cls: 'calc' };
+  if (p.published.auditRow && p.published.status === 'none') return { text: `Audit #${p.published.auditRow} · check conditions`, cls: 'none' };
   if (p.published.status === 'none' && !p.values.owner.present) return { text: 'No data', cls: 'none' };
   const gov = governingRules(p);
   if (isSpecificOwner(p.owner) && gov.some((r) => r.authority === p.owner.rules)) {
@@ -195,8 +196,8 @@ function SourceList({ sources, clause, fallback }) {
 
 // Owners offered for one existing service: those that own this asset type.
 function ownerOptionsFor(p) {
-  const group = CLEARANCE_DATA.taxonomy.existing.find(
-    (g) => (!p.entry?.existing_type || g.type === p.entry.existing_type) && g.subtypes.some((x) => x.key === p.key),
+  const group = serviceGroups.find(
+    (g) => g.subtypes.some((x) => x.key === p.key),
   );
   if (!group) return [];
   return ownersFor(group).filter((o) => assetsFor(group, o.id).some((x) => x.key === p.key));
@@ -214,6 +215,7 @@ function OwnerPicker({ p, onChange }) {
       value={p.owner?.id ?? ''}
       onChange={(e) => onChange(p.index, e.target.value)}
     >
+      {p.owner && !opts.some(o => o.id === p.owner.id) && <option value={p.owner.id}>{p.owner.name}</option>}
       {!p.owner && <option value="">Owner not recorded</option>}
       {opts.map((o) => (
         <option key={o.id} value={o.id}>{o.name}</option>
@@ -348,7 +350,8 @@ function SourceLink({ source, register }) {
 }
 
 export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, onOwnerChange, referenceOnly = false, reportControls }) {
-  const [tab, setTab] = useState('clearances');
+  const [selectedTab, setTab] = useState('clearances');
+  const tab = selectedTab === 'section' && isNewFeature(group?.proposed_key) ? 'clearances' : selectedTab;
   // Rule finder opened from another tab on a given condition (e.g. Structure).
   const [finderSeed, setFinderSeed] = useState(null);
   // Services whose full detail is open under the summary row.
@@ -381,7 +384,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
     // A skewed crossing is shown once, as "Skewed crossing", not also "Crossing".
     return [...(rels.includes('skew') ? rels.filter((r) => r !== 'crossing') : rels), positionOf(p)];
   };
-  const relText = (p) => relsOf(p).filter((r) => r !== 'unspecified').map((r) => (r === 'skew' && p.entry?.skew_angle_deg
+  const relText = (p) => isNewFeature(proposedKey) && positionOf(p) === 'unspecified' ? 'Not specified' : relsOf(p).filter((r) => r !== 'unspecified').map((r) => (r === 'skew' && p.entry?.skew_angle_deg
     ? `Skewed crossing (${p.entry.skew_angle_deg}°)` : labelFor(RELATIONSHIP_LABELS, r))).join(', ');
 
   const counts = useMemo(() => {
@@ -544,6 +547,10 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
           Proposed: <strong>{labelForKey(proposedKey)}</strong>
           {group.proposed_authority ? <> — Authority: <strong>{ownerName(group.proposed_authority)}</strong></> : null}
         </p>
+        {isNewFeature(proposedKey) && <p className="clearance-results__note">
+          Feature clearances come from the audit. A dash means no numeric value is listed.
+          Check the cited conditions and excavation rules separately.
+        </p>}
       </header>
 
       <div className="tabs" role="tablist">
@@ -571,7 +578,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         >
           Authority rules
         </button>
-        {!referenceOnly && <button
+        {!referenceOnly && !isNewFeature(group.proposed_key) && <button
           role="tab"
           aria-selected={tab === 'section'}
           className={`tab ${tab === 'section' ? 'tab--on' : ''}`}
@@ -826,7 +833,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         </div>
       )}
 
-      {!referenceOnly && tab === 'section' && (
+      {!referenceOnly && !isNewFeature(group.proposed_key) && tab === 'section' && (
         <SectionView
           annotation={group}
           assets={sectionAssets}

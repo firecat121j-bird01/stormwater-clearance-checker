@@ -19,6 +19,7 @@
 import { useMemo } from 'react';
 import { labelForKey, nominalDepthFor, assessSection } from '../utils/clearanceEngine';
 import { tpzRadiusMm, srzRadiusMm, DEFAULT_FOOTING_ANGLE, TRENCH_SIDE_MM, TRENCH_BEDDING_MM } from '../utils/featureRules';
+import { isNewFeature } from '../data/serviceOptions';
 import RiskBadge from './RiskBadge';
 
 function NumField({ label, value, placeholder, onChange }) {
@@ -158,6 +159,7 @@ function AssetInputs({ asset, onChange }) {
 // prefill Y from the nominal depth of cover; trees and footings take their
 // sizes from the form. `entryIndex` links each asset to its existing entry.
 export function seedAssets(proposedKey, existing) {
+  if (isNewFeature(proposedKey)) return []; // No pipe geometry for a tree or foundation.
   const list = [];
   if (proposedKey) {
     const pNominal = nominalDepthFor(proposedKey);

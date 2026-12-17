@@ -1,29 +1,23 @@
-// Pop-up form for a freshly drawn highlight.
-//
-// PROPOSED service: Electrical, Gas, Water or Telecommunications with the exact
-// Revised_Excel asset labels. EXISTING nearby services: a repeatable list; for
-// each one the user also chooses ORIENTATION — parallel (runs along the trench)
-// or perpendicular (crosses it). A perpendicular/crossing service is a point in
-// the section, so it also needs its DEPTH and DIAMETER. No work-method question
-// here — work method is a filter on the results instead.
-//
-// Each nearby service can also record its POSITION relative to the proposed
-// service (above / below / beside / location unknown); that selects the
-// matching authority rules. Trees and foundations are logged here too, with
-// the sizes their protection zones are calculated from.
-//
-// Every service also records its AUTHORITY / ASSET OWNER (Telstra, Optus,
-// NBN Co, ...). Owners marked "new candidate" have no verified requirements in
-// the dataset yet; they are recorded and flagged in the results.
-
 import { Fragment, useState } from 'react';
 import { CLEARANCE_DATA } from '../data/clearanceData';
 import { FEATURE_GROUP, DEFAULT_FOOTING_ANGLE, isFeatureKey, STRUCTURE_TYPES } from '../utils/featureRules';
 import { assetsFor, ownersFor, ownerOf } from '../data/assetOwners';
 import { positionOptionsFor } from '../utils/authorityRules';
 
-const { taxonomy } = CLEARANCE_DATA;
-const EXISTING_GROUPS = [...taxonomy.existing, FEATURE_GROUP];
+import { proposalGroups, serviceGroups, isNewFeature } from '../data/serviceOptions';
+
+// Keep a previously saved choice visible when editing an older plan.
+function withSavedChoice(groups, key, owner) {
+  if (!key || isNewFeature(key)) return groups;
+  const current = groups.find(g => g.subtypes.some(s => s.key === key));
+  if (current) {
+    if (current.owners.includes(owner)) return groups;
+    return groups.map(g => g === current ? { ...g, owners: [...g.owners, owner] } : g);
+  }
+  const legacy = [...CLEARANCE_DATA.taxonomy.existing, FEATURE_GROUP].find(g => g.subtypes.some(s => s.key === key));
+  return legacy ? [...groups, { ...legacy, label: 'Saved asset', type: 'legacy_' + key, owners: [owner],
+    subtypes: legacy.subtypes.filter(s => s.key === key) }] : groups;
+}
 
 const POSITIONS = [
   { value: 'unspecified', label: 'Not specified' },
@@ -129,7 +123,7 @@ function OwnerField({ group, value, onChange }) {
         <option value="" disabled>{group ? 'Select an authority…' : 'Pick a service first'}</option>
         {ownersFor(group).map((o) => (
           <option key={o.id} value={o.id}>
-            {o.name}{!o.verified && o.id !== 'unknown' && o.id !== 'other' && o.id !== 'private' ? ' (new candidate)' : ''}
+            {o.name}
           </option>
         ))}
       </select>
@@ -150,16 +144,18 @@ function ServiceFields({ groups, typeValue, subKey, onType, onSub, owner, onOwne
           ))}
         </select>
       </label>
-      <OwnerField group={group} value={owner} onChange={onOwner} />
-      <label className="form-field">
-        <span className="form-field__label">Asset</span>
-        <select value={subKey} disabled={!owner} onChange={(e) => onSub(e.target.value)} required>
-          <option value="" disabled>{owner ? 'Select an asset…' : 'Pick an authority first'}</option>
-          {assetsFor(group, owner).map((s) => (
-            <option key={s.key} value={s.key}>{s.label}</option>
-          ))}
-        </select>
-      </label>
+      {!isNewFeature(typeValue) && <>
+        <OwnerField group={group} value={owner} onChange={onOwner} />
+        <label className="form-field">
+          <span className="form-field__label">Asset</span>
+          <select value={subKey} disabled={!owner} onChange={(e) => onSub(e.target.value)} required>
+            <option value="" disabled>{owner ? 'Select an asset…' : 'Pick an authority first'}</option>
+            {assetsFor(group, owner).map((s) => (
+              <option key={s.key} value={s.key}>{s.label}</option>
+            ))}
+          </select>
+        </label>
+      </>}
     </div>
   );
 }
@@ -230,7 +226,8 @@ const groupType = (groups, key, type) => groups.find(g=>g.type===type && g.subty
 const savedOwner = value => ownerOf(value)?.id ?? 'unknown';
 function restoredRow(e) {
   return {
-    type:groupType(EXISTING_GROUPS,e.existing_key,e.existing_type),
+    type:groupType(withSavedChoice(serviceGroups,e.existing_key,savedOwner(e.existing_authority)),e.existing_key,e.existing_type),
+    savedKey:e.existing_key, savedOwner:savedOwner(e.existing_authority),
     key:e.existing_key??'',owner:savedOwner(e.existing_authority),
     orientation:e.orientation??'parallel',position:e.position??'unspecified',
     skew_angle_deg:e.skew_angle_deg??'',tree:e.tree?{...e.tree}:undefined,
@@ -240,19 +237,32 @@ function restoredRow(e) {
 }
 function validService(groups,type,key,owner){
   const group=groups.find(g=>g.type===type);
+  if (isNewFeature(type)) return key === type;
   return !!(group && ownersFor(group).some(o=>o.id===owner) && assetsFor(group,owner).some(s=>s.key===key));
 }
 export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequestMeasure, quickLookup = false, initialAnnotation = null, error = null }) {
   const Group = quickLookup ? 'div' : Fragment;
   const groupProps = quickLookup ? { className: 'quick-lookup__group' } : {};
   const editing=!!initialAnnotation;
-  const [propType, setPropType] = useState(()=>editing?groupType(taxonomy.proposed,initialAnnotation.proposed_key,initialAnnotation.proposed_type):'');
+  const proposedGroups = withSavedChoice(proposalGroups, initialAnnotation?.proposed_key, savedOwner(initialAnnotation?.proposed_authority));
+  const existingGroups = row => withSavedChoice(serviceGroups, row.savedKey, row.savedOwner);
+  const [propType, setPropType] = useState(()=>editing?groupType(proposedGroups,initialAnnotation.proposed_key,initialAnnotation.proposed_type):'');
   const [propKey, setPropKey] = useState(()=>initialAnnotation?.proposed_key??'');
   const [propOwner, setPropOwner] = useState(()=>editing?savedOwner(initialAnnotation.proposed_authority):'');
   const [rows, setRows] = useState(()=>initialAnnotation?.existing?.length?initialAnnotation.existing.map(restoredRow):[emptyExisting(quickLookup)]);
   const [note, setNote] = useState(()=>initialAnnotation?.note??'');
   const clearMeasurements=()=>setRows(rs=>rs.map(row=>({...row,measured_h:null,sepText:''})));
-  const changeProposedType=t=>{setPropType(t);setPropKey('');setPropOwner('');clearMeasurements();};
+  const changeProposedType = type => {
+    setPropType(type);
+    setPropKey(isNewFeature(type) ? type : '');
+    setPropOwner('');
+    if (isNewFeature(type) !== isNewFeature(propType)) {
+      setRows(current => current.map(row => ({
+        ...row, orientation: quickLookup ? '' : 'parallel', position: 'unspecified',
+        measured_h: null, sepText: '',
+      })));
+    } else clearMeasurements();
+  };
   const changeProposedOwner=o=>{setPropOwner(o);setPropKey('');clearMeasurements();};
   const changeProposedKey=k=>{if(k!==propKey)clearMeasurements();setPropKey(k);};
 
@@ -269,25 +279,26 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
   const addRow = () => setRows((rs) => [...rs, emptyExisting(quickLookup)]);
   const removeRow = (i) => setRows((rs) => rs.filter((_, idx) => idx !== i));
 
-  const rowOk = r => validService(quickLookup?taxonomy.existing:EXISTING_GROUPS,r.type,r.key,r.owner)
-    && r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg));
-  const complete = validService(taxonomy.proposed,propType,propKey,propOwner) && rows.length>0 && rows.every(rowOk);
+  const featureProposal = isNewFeature(propKey);
+  const rowOk = r => validService(existingGroups(r),r.type,r.key,r.owner)
+    && (featureProposal || (r.orientation && (r.orientation !== 'skew' || angleOk(r.skew_angle_deg))));
+  const complete = validService(proposedGroups,propType,propKey,propOwner) && rows.length>0 && rows.every(rowOk);
 
   const handleSave = () =>
     onSave({
       proposed_type: propType,
       proposed_key: propKey,
-      proposed_authority: propOwner,
+      proposed_authority: featureProposal ? null : propOwner,
       note: note.trim() || null,
       existing: rows.map((r) => ({
         existing_type: r.type,
         existing_key: r.key,
         existing_authority: r.owner,
         // Trees and footings are point features beside the trench.
-        orientation: isFeatureKey(r.key) ? 'parallel' : r.orientation,
+        orientation: featureProposal ? 'unspecified' : isFeatureKey(r.key) ? 'parallel' : r.orientation,
         // Position is only asked (and kept) where a rule depends on it.
-        ...(isFeatureKey(r.key) ? {} : { position: positionOptionsFor(r.key).length ? r.position : 'unspecified' }),
-        ...(r.orientation === 'skew' && !isFeatureKey(r.key) ? { skew_angle_deg: parseFloat(r.skew_angle_deg) } : {}),
+        ...(isFeatureKey(r.key) ? {} : { position: (featureProposal || positionOptionsFor(r.key).length) ? r.position : 'unspecified' }),
+        ...(!featureProposal && r.orientation === 'skew' && !isFeatureKey(r.key) ? { skew_angle_deg: parseFloat(r.skew_angle_deg) } : {}),
         ...(r.key === 'tree' ? { tree: r.tree ?? {} } : {}),
         ...(r.key === 'foundation' ? { foundation: r.foundation ?? {} } : {}),
         ...(canMeasure(r) && r.measured_h ? { measured_h: r.measured_h } : {}),
@@ -306,9 +317,9 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
 
         <div className="note-form__body">
           <Group {...groupProps}>
-          <div className="note-form__section-label">Proposed service (being installed)</div>
+          <div className="note-form__section-label">Proposed service or asset</div>
           <ServiceFields
-            groups={taxonomy.proposed}
+            groups={proposedGroups}
             typeValue={propType}
             subKey={propKey}
             onType={changeProposedType}
@@ -322,8 +333,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
           <Group {...groupProps}>
           <div className="note-form__section-label">Existing nearby services</div>
           <p className="cross-hint">
-            Select both owners to match the Full Clearances Audit. Confirm new candidate owners
-            and any unverified requirements directly with the authority.
+            Select the authority and asset for each nearby service. Confirm unverified requirements with the authority.
           </p>
           {rows.map((row, i) => (
             <div className="existing-service" key={i}>
@@ -341,7 +351,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
                 )}
               </div>
               <ServiceFields
-                groups={quickLookup ? taxonomy.existing : EXISTING_GROUPS}
+                groups={existingGroups(row)}
                 typeValue={row.type}
                 subKey={row.key}
                 onType={(t) => updateRow(i, { ...row, type: t, key: '', owner: '' })}
@@ -355,7 +365,7 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
               )}
 
               {/* how it meets the proposed trench */}
-              {!isFeatureKey(row.key) && (<>
+              {!featureProposal && !isFeatureKey(row.key) && (<>
               <div className="orient-row">
                 <span className="form-field__label">Interaction with the proposed trench</span>
                 <div className="orient-toggle orient-toggle--wrap">
@@ -399,24 +409,24 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
                 </p>
               )}
 
-              {positionOptionsFor(row.key).length > 0 && (
+              </>)}
+
+              {!isFeatureKey(row.key) && (featureProposal || positionOptionsFor(row.key).length > 0) && (
                 <label className="form-field position-field">
-                  <span className="form-field__label">Position relative to the proposed service</span>
+                  <span className="form-field__label">Position of the proposed asset relative to this service</span>
                   <select
                     value={row.position ?? 'unspecified'}
                     onChange={(e) => updateRow(i, { ...row, position: e.target.value })}
                   >
                     {POSITIONS.filter((p) => p.value === 'unspecified'
-                      || p.value === row.position
+                      || featureProposal || p.value === row.position
                       || positionOptionsFor(row.key).includes(p.value)).map((p) => (
                       <option key={p.value} value={p.value}>{p.label}</option>
                     ))}
                   </select>
-                  <span className="form-field__hint">{positionHint(row.key)}</span>
+                  {!featureProposal && <span className="form-field__hint">{positionHint(row.key)}</span>}
                 </label>
               )}
-              </>)}
-
               {canMeasure(row) && (
                 <SeparationField
                   row={row}

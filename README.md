@@ -373,8 +373,9 @@ The audit browser displays the nine labelled columns of the 418 ordered pairs
 in Clearance Spreadsheet-3.xlsx. The other 14 sheets are searchable references.
 Only exact proposed and existing service and authority matches supply audit
 figures to the assessment engine. It still applies stricter numeric separation
-rules and keeps TBN unresolved. Non-service proposals (tree, foundation, pole)
-are reference rows. They do not describe services near existing features.
+rules and keeps TBN unresolved. Proposed trees, foundations and light poles match the existing service and owner
+without a proposed authority. A dash supplies no numeric limit. Check the cited
+conditions separately. No pipe cross-section is generated for these proposals.
 
 To refresh the bundled data, install openpyxl and run
 `python tools/import_audit.py /path/to/workbook.xlsx` followed by

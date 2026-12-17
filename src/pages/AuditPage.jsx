@@ -1,15 +1,37 @@
 import { useState } from 'react';
 import { auditRows } from '../data/audit';
+import { proposalGroups, serviceGroups } from '../data/serviceOptions';
+import { OWNER_BY_ID } from '../data/assetOwners';
 import references from '../data/workbookReferences.json';
 
 const audit = 'Full Clearances Audit';
-const fields = {
-  proposedOwner: 'Proposed authority', proposed: 'Proposed service',
-  existingOwner: 'Existing authority', existing: 'Existing service', confidence: 'Confidence',
-};
-const options = Object.fromEntries(Object.keys(fields).map(key => [
-  key, [...new Set(auditRows.map(row => row[key]).filter(Boolean))].sort(),
-]));
+function AuditFilters({ side, label, groups, filters, onChange }) {
+  const category = side + 'Category';
+  const authority = side + 'Owner';
+  const selected = groups.filter(g => !filters[category] || g.label === filters[category]);
+  const owners = [...new Set(selected.flatMap(g => g.owners.map(id => OWNER_BY_ID[id].name)))];
+  const assets = selected.filter(g => !filters[authority] || g.owners.some(id => OWNER_BY_ID[id].name === filters[authority]))
+    .flatMap(g => g.subtypes.map(s => s.label));
+  return <div className="audit-tools">
+    <Filter label={label + ' category'} options={groups.map(g => g.label)} value={filters[category]}
+      change={value => onChange({...filters, [category]: value, [authority]: '', [side]: ''})} />
+    {owners.length > 0 && <>
+      <Filter label={label + ' authority'} options={owners} value={filters[authority]}
+        change={value => onChange({...filters, [authority]: value, [side]: ''})} />
+      <Filter label={label + ' asset'} options={assets} value={filters[side]}
+        change={value => onChange({...filters, [side]: value})} />
+    </>}
+  </div>;
+}
+
+function Filter({ label, options, value, change }) {
+  return <label className="form-field">{label}
+    <select value={value || ''} onChange={e => change(e.target.value)}>
+      <option value="">All</option>
+      {options.map(v => <option key={v}>{v}</option>)}
+    </select>
+  </label>;
+}
 
 function ReferenceTable({ rows, matches }) {
   const visible = rows.map((cells, index) => ({ cells, index }))
@@ -45,17 +67,13 @@ export default function AuditPage({ onBack }) {
       <label className="form-field">Search this sheet
         <input type="search" value={query} placeholder="Service, document or clause" onChange={e => setQuery(e.target.value)} />
       </label>
+      {sheet === audit && <Filter label="Confidence" options={['HIGH', 'MEDIUM', 'LOW']} value={filters.confidence}
+        change={value => setFilters({...filters, confidence: value})} />}
       <button className="btn btn--ghost" onClick={reset}>Reset filters</button>
     </div>
     {sheet === audit ? <>
-      <div className="audit-tools">
-        {Object.entries(fields).map(([key, label]) => <label className="form-field" key={key}>{label}
-          <select value={filters[key] || ''} onChange={e => setFilters({...filters, [key]: e.target.value})}>
-            <option value="">All</option>
-            {options[key].map(v => <option key={v}>{v}</option>)}
-          </select>
-        </label>)}
-      </div>
+      <AuditFilters side="proposed" label="Proposed" groups={proposalGroups} filters={filters} onChange={setFilters} />
+      <AuditFilters side="existing" label="Existing" groups={serviceGroups} filters={filters} onChange={setFilters} />
       <p role="status"><strong>{rows.length} of {auditRows.length} pairs</strong> · Workbook values in mm. TBN requires negotiation. A dash gives no numeric value. Check applicable rules before design.</p>
       {rows.length ? <div className="audit-scroll" tabIndex={0}>
         <table>

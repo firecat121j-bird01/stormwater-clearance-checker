@@ -13,13 +13,14 @@ import {
 } from './featureRules';
 import { buildSectionModel } from './sectionGeometry';
 import { matchSource, isSecondary, citeText } from './sources';
+import { assetLabels, isNewFeature } from '../data/serviceOptions';
 import { findAudit } from '../data/audit';
 import { ownerOf } from '../data/assetOwners';
 
-const { clearances, labels, keyToType } = CLEARANCE_DATA;
+const { clearances, keyToType } = CLEARANCE_DATA;
 
 export function labelForKey(key) {
-  return labels[key] ?? FEATURE_LABELS[key] ?? key;
+  return assetLabels[key] ?? FEATURE_LABELS[key] ?? key;
 }
 
 export function typeForKey(key) {
@@ -50,11 +51,13 @@ export function lookupClearance(proposedKey, existingKey, proposedOwner, existin
     refType: register?.reference_type ?? null,
     proposedKey,
     existingKey,
-    h: cell.h,
-    v: cell.v,
+    h: cell.h === '-' ? null : cell.h,
+    v: cell.v === '-' ? null : cell.v,
+    hNote: cell.h === '-' ? 'No numeric horizontal clearance in the audit. Check the cited conditions.' : undefined,
+    vNote: cell.v === '-' ? 'No numeric vertical clearance in the audit. Check the cited conditions.' : undefined,
     confidence: cell.confidence,
     source: cell.source,
-    status: isTbn ? 'tbn' : 'ok',
+    status: isTbn ? 'tbn' : cell.h === '-' && cell.v === '-' ? 'none' : 'ok',
   };
 }
 
@@ -244,7 +247,8 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   }));
   // The owner's own requirement for this pair (not a general 'any' rule).
   const ownRules = specificOwner ? rules.filter((r) => r.authority === owner.rules) : [];
-  const separation = rules.filter((r) => r.kind === 'separation');
+  // Pipe-to-pipe distances do not apply to a proposed tree, footing or pole.
+  const separation = isNewFeature(proposedKey) ? [] : rules.filter((r) => r.kind === 'separation');
   // Keep the two datasets apart: the asset owner's / authority requirement
   // (owner-published figure and CSV authority rules) and general secondary
   // guidance (the SOCC matrix). The stricter of the two governs.
