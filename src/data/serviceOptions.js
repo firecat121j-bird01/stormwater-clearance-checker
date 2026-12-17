@@ -23,8 +23,9 @@ export const serviceGroups = [
   group('gas', 'Gas', ['jemena'], ['gas_le75', 'gas_75_200', 'gas_gt200']),
   group('electrical', 'Electricity', ['ausgrid', 'endeavour'], ['elec_lv', 'elec_hv', 'elec_ehv']),
   group('telecommunications', 'Telecommunications', ['telstra', 'optus', 'tpg', 'uecomm', 'primus'], ['telecom']),
-  group('water', 'Water', ['sydney_water'], ['water_le200', 'water_200_300', 'water_gt300']),
-  group('sewer', 'Sewer', ['sydney_water'], ['sewer_np', 'sewer_pv']),
+  group('water', 'Water & Sewer', ['sydney_water'], [
+    'water_le200', 'water_200_300', 'water_gt300', 'sewer_np', 'sewer_pv',
+  ]),
 ];
 
 export const featureKeys = new Map([

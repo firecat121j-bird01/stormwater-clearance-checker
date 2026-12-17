@@ -31,7 +31,6 @@ export const OWNERS = [
   { id: 'sydney_water', name: 'Sydney Water', rules: 'sydney_water', verified: true },
   { id: 'waternsw', name: 'WaterNSW', rules: null, verified: false },
   { id: 'private_recycled', name: 'Private recycled water scheme', rules: null, verified: false },
-  { id: 'hunter_water', name: 'Hunter Water', rules: null, verified: false },
   { id: 'council', name: 'Local council', rules: 'council', verified: true },
   { id: 'private', name: 'Private property owner', rules: null, verified: false },
   { id: 'unknown', name: 'Unknown / not confirmed', rules: null, verified: false },
@@ -46,7 +45,7 @@ const BY_TYPE = {
   telecommunications: ['telstra', 'nbn', 'optus', 'vocus', 'pipe', 'aarnet', 'tpg', 'uecomm', 'primus'],
   electrical: ['ausgrid', 'endeavour', 'transgrid', 'essential', 'private_network'],
   gas: ['jemena', 'jemena_hp', 'apa', 'fuel_pipelines'],
-  water: ['sydney_water', 'waternsw', 'private_recycled', 'hunter_water'],
+  water: ['sydney_water', 'waternsw', 'private_recycled'],
   trees_structures: ['council', 'private'],
 };
 const BY_KEY = {

@@ -17,6 +17,12 @@ try {
     assert(ownersFor(group).includes(owner), name);
     return [assetsFor(group, owner.id).find(s => s.label === service).key, owner.id];
   }
+  for (const groups of [proposalGroups, serviceGroups]) {
+    const water = groups.find(g => g.label === 'Water & Sewer');
+    assert.deepEqual(ownersFor(water).map(o => o.name), ['Sydney Water']);
+    assert.equal(assetsFor(water, 'sydney_water').length, 5);
+    assert(!groups.some(g => g.type === 'sewer'));
+  }
   const numbers = new Set();
   for (const row of auditRows) {
     const [key, owner] = selection('existing', row.existing, row.existingOwner);
