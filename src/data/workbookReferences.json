@@ -1,0 +1,3388 @@
+{
+ "Clearances Overview": [
+  [
+   "Desirable Minimum Separations - Horizontal mm (mm)",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Gas mains up to 75mm diameter",
+   "Gas Mains greater than 75mm diameter and up to 200mm diameter",
+   "Gas Mains greater then 200mm diameter",
+   "Telecommunication cables and/or conduits",
+   "Protected (2) low voltage electricity cables",
+   "Protected (2) high voltage electricity cables",
+   "Extra High voltage electricity cables",
+   "Water Mains",
+   "Sewer Mains",
+   "Drainage"
+  ],
+  [
+   "Gas mains up to 75mm diameter",
+   150,
+   300,
+   500,
+   150,
+   150,
+   300,
+   500,
+   150,
+   300,
+   300
+  ],
+  [
+   "Gas Mains greater than 75mm diameter and up to 200mm diameter",
+   300,
+   300,
+   500,
+   300,
+   300,
+   300,
+   4000,
+   150,
+   300,
+   300
+  ],
+  [
+   "Gas Mains greater then 200mm diameter",
+   500,
+   500,
+   500,
+   500,
+   500,
+   500,
+   4000,
+   150,
+   300,
+   300
+  ],
+  [
+   "Telecommunication cables and/or coduits",
+   150,
+   300,
+   500,
+   100,
+   100,
+   300,
+   1000,
+   150,
+   300,
+   300
+  ],
+  [
+   "Protected (2) low voltage electricity cables",
+   150,
+   300,
+   500,
+   100,
+   "TBN",
+   "TBN",
+   1000,
+   1000,
+   500,
+   300
+  ],
+  [
+   "Protected (2) high voltage electricity cables",
+   300,
+   300,
+   500,
+   300,
+   "TBN",
+   "TBN",
+   "TBN",
+   1000,
+   500,
+   300
+  ],
+  [
+   "Extra High voltage electricity cables",
+   500,
+   4000,
+   4000,
+   1000,
+   1000,
+   "TBN",
+   "TBN",
+   2000,
+   1000,
+   1000
+  ],
+  [
+   "Water Mains",
+   150,
+   150,
+   150,
+   150,
+   1000,
+   1000,
+   2000,
+   300,
+   500,
+   500
+  ],
+  [
+   "Sewer Mains",
+   300,
+   300,
+   300,
+   300,
+   500,
+   500,
+   1000,
+   500,
+   300,
+   300
+  ],
+  [
+   "Drainage",
+   300,
+   300,
+   300,
+   300,
+   300,
+   300,
+   1000,
+   500,
+   300,
+   300
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Desirable Minimum Separations - Vertical mm (mm)",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Gas mains up to 75mm diameter",
+   "Gas Mains greater than 75mm diameter and up to 200mm diameter",
+   "Gas Mains greater then 200mm diameter",
+   "Telecommunication cables and/or conduits",
+   "Protected (2) low voltage electricity cables",
+   "Protected (2) high voltage electricity cables",
+   "Extra High voltage electricity cables",
+   "Water Mains",
+   "Sewer Mains",
+   "Drainage"
+  ],
+  [
+   "Gas mains up to 75mm diameter",
+   150,
+   300,
+   500,
+   150,
+   150,
+   300,
+   500,
+   150,
+   300,
+   300
+  ],
+  [
+   "Gas Mains greater than 75mm diameter and up to 200mm diameter",
+   300,
+   300,
+   500,
+   300,
+   300,
+   500,
+   1000,
+   150,
+   300,
+   300
+  ],
+  [
+   "Gas Mains greater then 200mm diameter",
+   500,
+   500,
+   500,
+   500,
+   500,
+   1000,
+   1500,
+   150,
+   300,
+   300
+  ],
+  [
+   "Telecommunication cables and/or coduits",
+   150,
+   300,
+   500,
+   100,
+   100,
+   300,
+   600,
+   150,
+   300,
+   300
+  ],
+  [
+   "Protected (2) low voltage electricity cables",
+   150,
+   300,
+   500,
+   100,
+   "TBN",
+   "TBN",
+   "TBN",
+   300,
+   300,
+   300
+  ],
+  [
+   "Protected (2) high voltage electricity cables",
+   300,
+   500,
+   1000,
+   300,
+   "TBN",
+   "TBN",
+   "TBN",
+   600,
+   300,
+   300
+  ],
+  [
+   "Extra High voltage electricity cables",
+   500,
+   1000,
+   1500,
+   600,
+   "TBN",
+   "TBN",
+   "TBN",
+   1000,
+   600,
+   600
+  ],
+  [
+   "Water Mains",
+   150,
+   150,
+   150,
+   150,
+   300,
+   600,
+   1000,
+   300,
+   500,
+   500
+  ],
+  [
+   "Sewer Mains",
+   300,
+   300,
+   300,
+   300,
+   300,
+   300,
+   600,
+   500,
+   300,
+   300
+  ],
+  [
+   "Drainage",
+   300,
+   300,
+   300,
+   300,
+   300,
+   300,
+   600,
+   500,
+   300,
+   300
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Reference",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "https://streetsopening.com.au/wp-content/uploads/2024/05/210222-SOCC-Guide-2018-Rev-5.5-Vert-Sep.pdf",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Page 23, section 5.5",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "To be used where Query A data is not available",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Depth of Cover Overview": [
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Nominal Depth of Cover of Utility Services in Road Reserves",
+   "Nominal Depth of Cover of Utility Services in Road Reserves",
+   "Nominal Depth of Cover of Utility Services in Road Reserves",
+   "Nominal Depth of Cover of Utility Services in Road Reserves",
+   null,
+   "Reference"
+  ],
+  [
+   null,
+   "(Ref. Sec. 5.1 & 5.2, Guide to Codes & Practices, Streets Opening Conference, 2009)",
+   "(Ref. Sec. 5.1 & 5.2, Guide to Codes & Practices, Streets Opening Conference, 2009)",
+   "(Ref. Sec. 5.1 & 5.2, Guide to Codes & Practices, Streets Opening Conference, 2009)",
+   "(Ref. Sec. 5.1 & 5.2, Guide to Codes & Practices, Streets Opening Conference, 2009)",
+   null,
+   "https://streetsopening.com.au/wp-content/uploads/2024/05/210222-SOCC-Guide-2018-Rev-5.5-Vert-Sep.pdf"
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   "Section 4, p.g. 18-19"
+  ],
+  [
+   null,
+   "Electricity",
+   "Electricity",
+   "Electricity",
+   "Electricity",
+   null,
+   null
+  ],
+  [
+   null,
+   "Footways",
+   "Footways",
+   "Carriageways",
+   "Carriageways",
+   null,
+   null
+  ],
+  [
+   null,
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   null,
+   "Notes"
+  ],
+  [
+   null,
+   "Communication Cables in electricity trench",
+   "300 - 450",
+   "Communication Cables in electricity trench",
+   "N/A",
+   null,
+   "Range dependant on road classification"
+  ],
+  [
+   null,
+   "LV Cables",
+   "500 - 600",
+   "LV Cables",
+   "750 - 1200",
+   null,
+   "These values are specific to Ausgrid"
+  ],
+  [
+   null,
+   "11kV Cables",
+   "600 - 750",
+   "HV Cables to 22kV",
+   "750 - 1200",
+   null,
+   "Existing and future services may be located at different depths from those indicated. It is important to check with utility/service providers before commencing work."
+  ],
+  [
+   null,
+   "HV Cables 33kV and above",
+   "750 - 900",
+   "HV Cables 33kV and above",
+   "750 - 1200",
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Gas",
+   "Gas",
+   "Gas",
+   "Gas",
+   null,
+   null
+  ],
+  [
+   null,
+   "Footways",
+   "Footways",
+   "Carriageways",
+   "Carriageways",
+   null,
+   null
+  ],
+  [
+   null,
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   null,
+   null
+  ],
+  [
+   null,
+   "≤ 400 kPa",
+   "450 - 600",
+   "≤ 400 kPa",
+   "600 - 750",
+   null,
+   null
+  ],
+  [
+   null,
+   "≥ 1000 kPa",
+   "750 - 1200",
+   "≥ 1000 kPa",
+   "900 - 1200",
+   null,
+   null
+  ],
+  [
+   null,
+   "≥ 3500 kPa",
+   "1200 +",
+   "≥ 3500 kPa",
+   "1200 +",
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Telecommunications",
+   "Telecommunications",
+   "Telecommunications",
+   "Telecommunications",
+   null,
+   null
+  ],
+  [
+   null,
+   "Footways",
+   "Footways",
+   "Carriageways",
+   "Carriageways",
+   null,
+   null
+  ],
+  [
+   null,
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   null,
+   null
+  ],
+  [
+   null,
+   "Local Network Cables and Conduits (Phone/Pay TV)",
+   "450 - 600",
+   "Local Network Cables and Conduits (Phone/Pay TV)",
+   "450 - 600",
+   null,
+   null
+  ],
+  [
+   null,
+   "Other Network Cables and Conduits",
+   "600 - 1200",
+   "Other Network Cables and Conduits",
+   "600 - 1200",
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Water",
+   "Water",
+   "Water",
+   "Water",
+   null,
+   null
+  ],
+  [
+   null,
+   "Footways",
+   "Footways",
+   "Carriageways",
+   "Carriageways",
+   null,
+   null
+  ],
+  [
+   null,
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   "Type",
+   "Nominal Depth of\nCover (mm)",
+   null,
+   null
+  ],
+  [
+   null,
+   "63mm diameter to 750mm diameter",
+   "500 - 800",
+   "63mm diameter to 750mm diameter",
+   "500 - 800",
+   null,
+   null
+  ]
+ ],
+ "Endeavour Energy": [
+  [
+   "Excavation Process",
+   "Clearance Rules",
+   "Notes",
+   "Section",
+   "Page",
+   null
+  ],
+  [
+   "Powered excavation — cables up to 33 kV",
+   "Minimum 600 mm",
+   "Closer excavation requires suitable hand tools or non-destructive methods.",
+   "Construction Related Safety Advice",
+   "Web",
+   "https://www.endeavourenergy.com.au/our-network/working-near-infrastructure/Construction-Related-Safety-Advice"
+  ],
+  [
+   "Powered excavation — cables above 33 kV",
+   "As directed by Endeavour Energy",
+   "Contact authority.",
+   "Construction Related Safety Advice",
+   "Web",
+   "https://www.endeavourenergy.com.au/our-network/working-near-infrastructure/Construction-Related-Safety-Advice"
+  ],
+  [
+   "Potholing",
+   "Positively identify underground assets",
+   "Non-destructive potholing before excavation.",
+   "Construction Related Safety Advice",
+   "Web",
+   "https://www.endeavourenergy.com.au/our-network/working-near-infrastructure/Construction-Related-Safety-Advice"
+  ],
+  [
+   "Excavation within underground cable easement",
+   "Maximum depth 300 mm",
+   "2017 MDI0044 encroachment requirement; check current applicability.",
+   "MDI0044 5.15.2",
+   26,
+   "https://apps.planningportal.nsw.gov.au/prweb/PRRestService/DocMgmt/v1/PublicDocuments/DATA-WORKATTACH-FILE%20PEC-DPE-EP-WORK%20REF-1913%2120230109T213000.080%20GMT"
+  ],
+  [
+   "Mechanical compaction within easement",
+   "Prohibited",
+   "2017 MDI0044 requirement.",
+   "MDI0044 5.15.2",
+   26,
+   "https://apps.planningportal.nsw.gov.au/prweb/PRRestService/DocMgmt/v1/PublicDocuments/DATA-WORKATTACH-FILE%20PEC-DPE-EP-WORK%20REF-1913%2120230109T213000.080%20GMT"
+  ],
+  [
+   "Excavation around existing street lighting",
+   "Safety clearance required",
+   "Obtain clearance before commencing.",
+   "Work near infrastructure",
+   "Web",
+   "https://www.endeavourenergy.com.au/our-network/working-near-infrastructure/Construction-Related-Safety-Advice"
+  ],
+  [
+   "Excavation/filling directly above underground cable within easement",
+   "Prohibited",
+   "Applies to stated easement conditions.",
+   "Living with Easements 2025",
+   6,
+   "Uploaded: Living-with-easements_Endeavour-Energy_2025.pdf"
+  ],
+  [
+   "Non-destructive excavation — water pressure",
+   "Maximum 2,000 psi",
+   "Reported from April 2023 ESR; verify current edition. URL points to Oct 2024 edition for recheck.",
+   "ESR 6.4.5",
+   22,
+   "https://www.endeavourenergy.com.au/media/Planning-and-infrastructure-PDFs/Endeavour_Energy_Electrical-Safety-Rules_Oct-2024.pdf"
+  ],
+  [
+   "Powered excavation — known LV cables only",
+   "Conditional 300 mm approach limit",
+   "Older ESR exception; not a general public limit.",
+   "ESR 6.4.5",
+   22,
+   "https://www.endeavourenergy.com.au/media/Planning-and-infrastructure-PDFs/Endeavour_Energy_Electrical-Safety-Rules_Oct-2024.pdf"
+  ],
+  [
+   "Trenchless excavation near distribution cable",
+   "Within 1,000 mm requires cable isolation",
+   "2023 ESR; reconfirm current requirements.",
+   "ESR 6.4.8",
+   23,
+   "https://www.endeavourenergy.com.au/media/Planning-and-infrastructure-PDFs/Endeavour_Energy_Electrical-Safety-Rules_Oct-2024.pdf"
+  ],
+  [
+   "Trenchless excavation near transmission cable",
+   "Within 3,000 mm requires cable isolation",
+   "2023 ESR; reconfirm current requirements.",
+   "ESR 6.4.8",
+   23,
+   "https://www.endeavourenergy.com.au/media/Planning-and-infrastructure-PDFs/Endeavour_Energy_Electrical-Safety-Rules_Oct-2024.pdf"
+  ],
+  [
+   "Heavy equipment operation above underground cables",
+   null,
+   "Further research required.",
+   null,
+   null,
+   null
+  ],
+  [
+   "Unsupported cable or conduit length",
+   null,
+   "Further research required.",
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "References",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "https://aopt-p-001.sitecorecontenthub.cloud/api/public/content/a08d51ed3f104abcb948a917638dd6c1?v=5df4bb0f",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Electricity Easements",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Authority",
+   "Existing Asset / Condition",
+   "Minimum Easement Width (mm)",
+   "Notes",
+   "Reference",
+   "Source URL / File"
+  ],
+  [
+   "Endeavour Energy",
+   "400 V–22 kV — ducted/direct buried",
+   3000,
+   "Total easement width.",
+   "Living with Easements, p.4",
+   "Uploaded: Living-with-easements_Endeavour-Energy_2025.pdf"
+  ],
+  [
+   "Endeavour Energy",
+   "400 V–22 kV — concrete-covered ducts",
+   1000,
+   "Minimum 75 mm concrete cover at standard burial depth.",
+   "Living with Easements, p.4",
+   "Uploaded: Living-with-easements_Endeavour-Energy_2025.pdf"
+  ],
+  [
+   "Endeavour Energy",
+   "33–132 kV — single feeder",
+   5000,
+   "Ducted/direct buried.",
+   "Living with Easements, p.4",
+   "Uploaded: Living-with-easements_Endeavour-Energy_2025.pdf"
+  ],
+  [
+   "Endeavour Energy",
+   "33–132 kV — cable pits/joint bays",
+   6000,
+   "Single feeder arrangement.",
+   "Living with Easements, p.4",
+   "Uploaded: Living-with-easements_Endeavour-Energy_2025.pdf"
+  ]
+ ],
+ "Ausgrid": [
+  [
+   "Excavation Process",
+   "Clearance Rules",
+   "Notes",
+   "Section",
+   "Page",
+   null
+  ],
+  [
+   "Mechanical excavation (Distribution Cable)",
+   "Not permitted within 150 mm above the cover strip, 300 mm to the side of the cable, or 300 mm underneath the cable.",
+   "All excavation work inside this zone shall be by hand or aero/hydro vacuum excavation.",
+   "3.5.3",
+   8,
+   null
+  ],
+  [
+   "Mechanical excavation (Transmission cable, including pilot and fibre optic cables)",
+   "Not permitted directly above the cover strip or within the following distances:, 2m to the side of the cable and 2m underneath the cable.",
+   "All excavation work inside this zone shall be approved in writing by Ausgrid before work can commence.",
+   "3.5.2",
+   7,
+   null
+  ],
+  [
+   "Potholing",
+   "Within 2 m of any transmission cable or conduit only with written consent from Ausgrid.",
+   "Mechanical excavation is permitted only to lift the road or footpath surface before commencing.",
+   3.2,
+   6,
+   null
+  ],
+  [
+   "Aero/hydro vacuum excavation (Underground cable or conduit)",
+   "Pressure wand tip must stay at least 200 mm from the cable or cable cover strips/tiles. Maximum working pressure is 13,800 kPa / 2,000 psi.",
+   null,
+   3.4,
+   6,
+   null
+  ],
+  [
+   "Undermining or exposing cables/conduits",
+   "Unsupported length greater than 1,000 mm requires engineered support",
+   "Support design must be approved by Ausgrid. Replaces incorrect 'lower distances' note.",
+   "NS156 3.1.3",
+   6,
+   null
+  ],
+  [
+   "Heavy equipment (HV cable or conduit with no cover strip)",
+   "Minimum operating distance of 600 mm to top of cable or conduit.",
+   null,
+   4.4,
+   9,
+   null
+  ],
+  [
+   "Heavy equipment (HV cable or conduit with cover strip)",
+   "Minimum operating distance of 300 mm to top of cover strip or marker tape.",
+   null,
+   4.4,
+   9,
+   null
+  ],
+  [
+   "Heavy equipment (LV cable or conduit with no cover strip)",
+   "450 mm to top of cable or conduit",
+   null,
+   4.4,
+   9,
+   null
+  ],
+  [
+   "Heavy equipment (LV cable or conduit with cover strip)",
+   "300 mm to top of cover strip or marker tape",
+   null,
+   4.4,
+   9,
+   null
+  ],
+  [
+   "Heavy equipment (transmission cable)",
+   "As directed by Ausgrid",
+   null,
+   4.4,
+   9,
+   null
+  ],
+  [
+   "Directional drilling / boring near transmission cables",
+   "Not permitted within 2 m of transmission cable",
+   null,
+   5.2,
+   9,
+   null
+  ],
+  [
+   "Directional drilling / boring parallel to distribution cables",
+   "Minimum 2 m separation from cable to bore head; may reduce to 1 m if laser guided with daily survey calibration",
+   "Potholes shall be excavated every 10 metres along the cable route to confirm the cable location.",
+   5.3,
+   9,
+   null
+  ],
+  [
+   "Directional drilling / boring under distribution cables",
+   "Minimum 2 m separation from cable to bore head",
+   null,
+   5.4,
+   10,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "References",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "https://aopt-p-001.sitecorecontenthub.cloud/api/public/content/a08d51ed3f104abcb948a917638dd6c1?v=5df4bb0f",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Electricity Easements",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Authority",
+   "Existing Asset / Condition",
+   "Minimum Easement Width (mm)",
+   "Notes",
+   "Reference",
+   "Source URL / File"
+  ],
+  [
+   "Ausgrid",
+   "LV or 11 kV — no vehicle access required",
+   2000,
+   "Additional width may be required.",
+   "NS143 Table 2A, p.16",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns143"
+  ],
+  [
+   "Ausgrid",
+   "LV or 11 kV — vehicle access required",
+   4500,
+   "Alternative 2 m easement with coincident right of way ≥4.5 m.",
+   "NS143 Table 2A, p.16",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns143"
+  ],
+  [
+   "Ausgrid",
+   "Pit and duct systems",
+   "Duct width + 200",
+   "At least 100 mm on each side; local widening as required.",
+   "NS143 Table 2A, p.16",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns143"
+  ],
+  [
+   "Ausgrid",
+   "33, 66 or 132 kV cable",
+   4500,
+   "Subject to site requirements.",
+   "NS143 Table 2A, p.16",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns143"
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Stormwater",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Authority",
+   "Existing Asset / Condition",
+   "Clearance Rules",
+   "Notes",
+   "Reference",
+   "Source URL / File"
+  ],
+  [
+   "Ausgrid",
+   "LV cable — shared trench",
+   "Minimum 100 mm",
+   "Shared trench agreement and approval conditions apply.",
+   "NS130 5.3",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns130"
+  ],
+  [
+   "Ausgrid",
+   "HV cable up to 11 kV — shared trench",
+   "Minimum 300 mm",
+   "Shared trench conditions apply.",
+   "NS130 5.3",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns130"
+  ],
+  [
+   "Ausgrid",
+   "Utility directly above electricity service — shared trench",
+   "Not permitted",
+   "Preserve maintenance access.",
+   "NS130 5.3",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns130"
+  ],
+  [
+   "Ausgrid",
+   "General utility separation",
+   "Refer to SOCC Guide",
+   "Risk assessment and consultation required.",
+   "NS130 13.22",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns130"
+  ],
+  [
+   "Ausgrid",
+   "Stormwater crossing outside substations",
+   null,
+   "General numeric requirement not confirmed.",
+   null,
+   null
+  ],
+  [
+   "Ausgrid",
+   "Stormwater parallel to 33–132 kV cable",
+   null,
+   "Reconfirm NS168 requirements and applicability.",
+   "NS168",
+   "https://www.ausgrid.com.au/asp-and-contractors/technical-document-library/ns168"
+  ]
+ ],
+ "Tele Excavation": [
+  [
+   "Telstra",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Excavation Process",
+   "Minimum Required Distance From Assets",
+   null,
+   "Reference",
+   null,
+   null
+  ],
+  [
+   "Mechanical Excavators, Farm Ploughing, Tree Removal",
+   "Not within 1.0m",
+   null,
+   "Accredited PlantLocators PDF on BYDA",
+   null,
+   null
+  ],
+  [
+   "Vibrating Plate or Wacker Packer Compactor",
+   "Not within 0.5m",
+   null,
+   "https://lingering-feather-751.linkyhost.com",
+   null,
+   null
+  ],
+  [
+   "Heavy Vehicle Traffic (over 3 tonnes)",
+   "Not to be driven across Telstra ducts or plants with cover less than 0.6m",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Jackhammers/Pneumatic Breakers",
+   "Not within 1.0m",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Boring Equipment (in-line, horizontal and vertical",
+   "Not within 2.0m",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Optus",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Excavation Process",
+   "Minimum Required Distance From Assets",
+   null,
+   "Reference",
+   null,
+   null
+  ],
+  [
+   "Mechanical Excavators, Farm Ploughing, Tree Removal",
+   "Not within 1.0m of actual location",
+   null,
+   "UG Manual Part C",
+   null,
+   "https://falling-haze-584.linkyhost.com/"
+  ],
+  [
+   "Vibrating Plate or Wacker Packer Compactor",
+   "500mm compact clearance cover before a light duty compactor can be used over any Optus conduit. No compaction permitted over Optus direct buried cable without prior approval from Optus.",
+   null,
+   "For detailed information regarding excavation process and practices see reference document",
+   null,
+   null
+  ],
+  [
+   "Heavy Vehicle Traffic (over 3 tonnes)",
+   "Not to be driven across Optus conduits with cover less than 0.6m. Not to be driven across Optus direct buried cable with less than 1200mm of cover. One of crossings permitted, multiple require approval.",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Jackhammers/Pneumatic Breakers",
+   "Not within 1.0m of physical location.",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Boring Equipment (in-line, horizontal and vertical",
+   "Not within 5.0m parallel of the Optus asset location and not to cross without an Accredited Optus Asset Locator physically exposing the Optus asset and with an Optus representative onsite.",
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Light pole clearance": [
+  [
+   "Authority",
+   "Existing asset",
+   "Minimum clearance / requirement",
+   "Ref"
+  ],
+  [
+   "Jemena",
+   "Any gas main",
+   "Other structures (incl. pits): ≥500 mm from any gas main",
+   "4.5.2 – Ref 1"
+  ],
+  [
+   "Jemena",
+   "Any gas main",
+   "No structures built over gas mains",
+   "4.5.2 – Ref 1"
+  ],
+  [
+   "Jemena",
+   "Any gas main",
+   "No piling or augers within 1000 mm unless Jemena permits",
+   "4.3(j) – Ref 1"
+  ],
+  [
+   "Jemena",
+   "Any gas main",
+   "No mechanical excavation within 600 mm unless Jemena permits",
+   "4.3(i) – Ref 1"
+  ],
+  [
+   "Sydney Water",
+   "Pressure water main",
+   "Poles and small structures: may reduce to 150 mm horizontal for up to 2000 mm along the pipe if no maintenance or failure risk",
+   "§2.9, Note 7 – Ref 2"
+  ],
+  [
+   "Sydney Water",
+   "Sewer (≤DN300)",
+   "Pier/piled footing adjacent: larger of 900 mm or 2 × pier diameter; base ≥300 mm below zone of influence",
+   "Diagram 17.1 – Ref 2"
+  ],
+  [
+   "Ausgrid",
+   "Distribution cable",
+   "No mechanical excavation within 150 mm above cover strip, 300 mm beside or 300 mm below; hand or vacuum only",
+   "3.5.3, Fig 4 – Ref 3"
+  ],
+  [
+   "Ausgrid",
+   "Transmission cable",
+   "No mechanical excavation within 2000 mm beside, below or above cover strip; written approval required",
+   "3.5.2, Fig 3 – Ref 3"
+  ],
+  [
+   "Ausgrid",
+   "Any services",
+   "Pole hole: hand / non-destructive dig to min. 900 mm depth where services exist",
+   "cl. 11.1 – Ref 4"
+  ],
+  [
+   "Telstra",
+   "Telstra cables",
+   "1000 mm (excavated footing); 2000 mm (bored/augered footing)",
+   "p. 1 – Ref 5"
+  ],
+  [
+   "Optus",
+   "Optus cables",
+   "1000 mm (metropolitan areas)",
+   "pp. 13–16 – Ref 6"
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Treeclearance": [
+  [
+   "Authority",
+   "Existing asset",
+   "Minimum clearance / requirement",
+   "Conditions"
+  ],
+  [
+   "Sydney Water",
+   "Pipe up to 300 mm diameter",
+   "Half the mature tree canopy radius",
+   "Root barrier required if pipe lies beneath future mature canopy"
+  ],
+  [
+   "Sydney Water",
+   "Pipe to root barrier",
+   "150 mm",
+   "Under the specified tree-planting arrangement"
+  ],
+  [
+   "Jemena",
+   "Steel gas main",
+   "1,500 mm",
+   "From pipe side to tree centre; applicable species and engineering approval required"
+  ],
+  [
+   "Jemena",
+   "Plastic gas main",
+   "1,000 mm",
+   "Same measurement basis and approval requirements"
+  ],
+  [
+   "Jemena",
+   "Trees planted within 2 m of gas main",
+   "Root protection barrier required",
+   "Subject to approved planting arrangement"
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Foundation clearance": [
+  [
+   "Authority",
+   "Existing asset",
+   "Minimum clearance / requirement",
+   "Ref"
+  ],
+  [
+   "Jemena",
+   "Any buildings",
+   "1000 mm",
+   "4.5.2-Ref 1"
+  ],
+  [
+   "Jemena",
+   "Other structures, including stormwater pits",
+   "500 mm",
+   "4.5.2-Ref 1"
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Jemena",
+   "Electrical substations",
+   "3000 mm from any steel gas main",
+   "4.5.2-Ref 1"
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Sydney water",
+   "Building foundations below the zone of influence (building over)",
+   "450 mm minimum vertical clearance, under specified conditions",
+   "Diagram 16 –Ref 2"
+  ],
+  [
+   "Sydney water",
+   "Building foundations below the zone of influence (building adjacent)",
+   "900mm minimum horizontal clearance, under specified conditions",
+   "Diagram 16.1 - Ref 2"
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Sydney water",
+   "Foundation near sewer excavation influence zone",
+   "Foundation base at least 300 mm below the applicable zone of influence in the illustrated arrangement",
+   "Ref 2"
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   1,
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf",
+   null,
+   null
+  ],
+  [
+   2,
+   "https://www.sydneywater.com.au/content/dam/sydneywater/documents/tech-guidelines-building-over-adjacent-pipe-assets.pdf",
+   null,
+   null
+  ]
+ ],
+ "Gas Excavation": [
+  [
+   "Excavation Process",
+   "Minimum Required Distance from Asset",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Powered Excavation (Low and Medium Pressure Mains)",
+   "300mm",
+   null,
+   "Reference",
+   null,
+   null,
+   null
+  ],
+  [
+   "Powered Excavation (High Pressure Mains)",
+   "1000mm",
+   null,
+   "WorkCover – Work Near Underground Assets, 2007",
+   "WorkCover – Work Near Underground Assets, 2007",
+   "WorkCover – Work Near Underground Assets, 2007",
+   "https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SUB-6849%2120191210T012418.480%20GMT"
+  ],
+  [
+   null,
+   null,
+   null,
+   "Section 5.2, p.g. 32",
+   null,
+   null,
+   null
+  ],
+  [
+   "Excavation Process",
+   "Minimum Required Distance from Asset",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Mechanical Excavation (Without Jemena permit/standay approval)",
+   "600mm",
+   null,
+   "Reference",
+   null,
+   null,
+   null
+  ],
+  [
+   "Piling/Auguring (Without Jemena permit/standay approval)",
+   "1000mm",
+   null,
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf",
+   null,
+   null,
+   null
+  ],
+  [
+   "Powered Excavation (Require Asset Owner permit)",
+   "300-1000mm",
+   null,
+   "Section 4.3, p.g. 10",
+   null,
+   null,
+   null
+  ],
+  [
+   "Piling Works (Require mandatory continuous vibration monitoring)",
+   "Within 5m",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Excavating/Potholing near Secondary/Critical Mains (Require Jemena standby/representative)",
+   "Within 3m",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Excavator Operation (Heavier than 20 tonnes; Require Jemena standby/representative)",
+   "Within 3m",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Hand Excavation (Guage point loading)",
+   "1m either side",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Blasting Exclusion Zone",
+   "50m",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Gas Clearances": [
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Utility Type/Area",
+   "Minimum Clearance (Horizontal and Vertical)",
+   null,
+   "Reference",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Secondary & Medium Presure Steel (≤ 150mm diameter) (Parallel or crossing over)",
+   "300mm",
+   null,
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Secondary & Medium Presure Steel (≤ 150mm diameter) (Crossing under)",
+   "500mm",
+   null,
+   "Section 4.5, p.g. 11",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Secondary & Medium Presure Steel (≥ 200mm diameter)",
+   "500mm",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Low & Medium Pressure Plastic",
+   "300mm",
+   null,
+   "Notes",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Distance from Electrical Cables",
+   "500mm",
+   null,
+   "All utilities should cross underneath gas mains when possible and within reason",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Extra High Voltage Electrical Cables (≥ 100kV) (Steel Gas Mains)",
+   "4000mm (Horizontal)\n1500mm (Vertical)",
+   null,
+   "For high voltage electrical cable laying, complete an Electrical Hazard Assessment as per AS/NZS 4853",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   "Once the gas asset is positively identified and before drilling commences, a slit trench must be excavated parallel to the gas asset on the side from which the drill is approaching to a depth of 500mm below the bottom of gas asset to prove the drill head will not encroach near it. If possible, the slit trench must be one metre away from the gas asset.",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Depth Cover Location",
+   "Secondary & Critical Mains",
+   "Medium & Low Pressure Mains (Non-critical)",
+   null,
+   "Reference",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Arterial Roads and Adjacent Road Reserves",
+   "1200mm",
+   "1200mm",
+   null,
+   "Section 4.14, p.g. 14",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Other Roads",
+   "900mm",
+   "750mm",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Road Reserve",
+   "900mm",
+   "600mm",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Railway Reserve",
+   "2000mm",
+   "2000mm",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Under Railway",
+   "Refer to AS4799",
+   "Refer to AS4799",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Trees, foundations and light poles — authority requirements",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Proposed object",
+   "Existing asset",
+   "Horizontal (mm)",
+   "Vertical (mm)",
+   "Confidence",
+   "Source document",
+   "Section / page",
+   "Applicability / conditions",
+   "Source URL"
+  ],
+  [
+   "Tree",
+   "Jemena AS4645 steel gas main",
+   1500,
+   "N/A – horizontal setback",
+   "HIGH — conditional",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "§4.18 p15; App 7.3 p20",
+   "Tree centre to pipe side. Applies to approved species only; Jemena Engineering approval required. Other species may need greater separation.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Tree root barrier",
+   "Jemena AS4645 steel gas main",
+   1000,
+   "250 below gas main (barrier extension)",
+   "HIGH — conditional",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "App 7.3 p20",
+   "Required for planting within 2,000 mm of pipe side. Barrier to pipe side ≥1000 mm; length ≥2,000 mm; bottom ≥250 mm below gas main; root-resistant material.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Tree",
+   "Jemena AS4645 plastic gas main",
+   1000,
+   "N/A – horizontal setback",
+   "HIGH — conditional",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "§4.18 p15; App 7.3 p20",
+   "Tree centre to pipe side. Applies to approved species only; Jemena Engineering approval required. Other species may need greater separation.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Tree root barrier",
+   "Jemena AS4645 plastic gas main",
+   300,
+   "250 below gas main (barrier extension)",
+   "HIGH — conditional",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "App 7.3 p20",
+   "Required for planting within 2,000 mm of pipe side. Barrier to pipe side ≥300 mm; length ≥2,000 mm; bottom ≥250 mm below gas main; root-resistant material.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Building / associated foundation",
+   "Jemena AS4645 gas main",
+   1000,
+   "Build-over prohibited; review departures",
+   "HIGH — conditional",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "§4.5.2 p12",
+   "Building separation; no building over main. Submit deviations for Jemena review. Not a standalone foundation design or excavation limit.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Other structure (incl. stormwater pit)",
+   "Jemena AS4645 gas main",
+   500,
+   "Build-over prohibited; review departures",
+   "HIGH",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "§4.5.2 p12",
+   "No structures over main; submit deviations to Jemena for review.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Electrical substation",
+   "Jemena AS4645 steel gas main",
+   3000,
+   "Not specified; no build-over",
+   "HIGH — conditional",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "§4.5.2–4.6 p12",
+   "Electrical hazard assessment under AS/NZS 4853 required for Jemena acceptance.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Light-pole foundation",
+   "Jemena AS4645 gas main",
+   "Unconfirmed",
+   "Unconfirmed",
+   "UNCONFIRMED",
+   "Jemena GAS-9899-GL-CN-001 Rev 1 (2025)",
+   "§4.5.2 p12",
+   "500 mm other-structure rule is a possible interpretation only; pole-specific application unconfirmed. Confirm with Jemena; separately assess excavation and electrical requirements.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf"
+  ],
+  [
+   "Tree planting / removal",
+   "Jemena AS/NZS 2885 pipeline",
+   "Authority assessment",
+   "Authority assessment",
+   "HIGH — review",
+   "Jemena GAS-960-GL-PL-001 Rev 13 (2021)",
+   "§6 p17",
+   "Jemena approval near pipeline or on easement; submit layout, species, mature size and any root barriers.",
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-960-gl-pl-001-guideline-designing-constructing-and-operating-assets-near-jemena-gas-pipelines-v13.pdf"
+  ],
+  [
+   "Tree / foundation / light pole",
+   "Jemena pipeline easement",
+   "Authority assessment",
+   "Authority assessment",
+   "HIGH — review",
+   "Jemena Landholder Information",
+   "Easements",
+   "Prior written approval for planting trees or installing structures within the easement.",
+   "https://www.jemena.com.au/gas/safety/landholder-information/"
+  ],
+  [
+   "Development (including structures)",
+   "Jemena AS/NZS 2885 pipeline easement",
+   "Authority assessment",
+   "Authority assessment",
+   "HIGH — review",
+   "Jemena Landholder Information",
+   "Development restrictions",
+   "20,000 mm from easement boundary is a written-consent trigger, not a pipe-to-object clearance; individual assessment.",
+   "https://www.jemena.com.au/gas/safety/landholder-information/"
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "Status key: N/A = direction not applicable; Not specified = no numeric value stated; Unconfirmed = rule not established; Authority assessment = case-specific. Text such as barrier extension, cover, corridor or ZOI is a protection condition, not a pipe-to-object clearance. Never interpret these as zero.",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Sydney Water Excavation": [
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Asset",
+   "Minimum Powered Excavation Distance From Asset",
+   "Typical Depth",
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Water Pipelines (Diameter Greater Than 200mm)",
+   "Not within 300mm",
+   "Min 450mm",
+   null,
+   "Reference",
+   null
+  ],
+  [
+   null,
+   "Sewerage Pipelines (Diameter Greater Than 200mm)",
+   "Not within 300mm",
+   "Between 600mm and 10m",
+   null,
+   "https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SUB-6849%2120191210T012418.480%20GMT",
+   null
+  ],
+  [
+   null,
+   "Low and Medium Pressure services",
+   "Not within 300mm",
+   "300mm – 4500 mm",
+   null,
+   "Work Near Underground Assets Guide (Section 5.2, p.g. 31)",
+   null
+  ],
+  [
+   null,
+   "Medium mains",
+   "Not within 300mm",
+   "450mm – 750 mm",
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "High Pressure services, mains and pipelines",
+   "Not within 1000mm",
+   "750mm – 1200 mm",
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   "Reference",
+   null
+  ],
+  [
+   null,
+   "Sydney Water stormwater asset",
+   "Clearance / requirement",
+   "Notes",
+   null,
+   "https://www.sydneywater.com.au/content/dam/sydneywater/documents/guidelines-for-building-over-adjacent-to-sydney-water-stormwater-assets.pdf",
+   null
+  ],
+  [
+   null,
+   "Building over stormwater asset",
+   "1.0 m horizontal and 0.6 m vertical",
+   "Measured from the outside edge of the asset to the adjacent or overlying structure.",
+   null,
+   "Section 5.2, p.g. 7",
+   null
+  ],
+  [
+   null,
+   "Building adjacent to stormwater asset",
+   "1.0 m horizontal",
+   "Measured from the outside edge of the asset. Cannot build above asset.",
+   null,
+   "Section 5.3, p.g. 8",
+   null
+  ],
+  [
+   null,
+   "Foundation / pier near stormwater asset",
+   "1.0 m below the zone of influence",
+   "Foundations and piers must extend at least 1.0 m below the zone of influence. Piers must be bored, not driven.",
+   null,
+   "Section 5.3, p.g. 8",
+   null
+  ],
+  [
+   null,
+   "Zone of influence",
+   "45 degrees",
+   "Starts at the minimum horizontal clearance and extends upwards to ground surface.",
+   null,
+   "Section 5.1, p.g. 6",
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Category",
+   "Existing Asset",
+   "Minimum Clearance",
+   "Page",
+   null,
+   "Reference"
+  ],
+  [
+   null,
+   "Residential Pavements",
+   "Sewer cover",
+   "450mm",
+   26,
+   null,
+   "https://www.sydneywater.com.au/content/dam/sydneywater/documents/tech-guidelines-building-over-adjacent-pipe-assets.pdf"
+  ],
+  [
+   null,
+   null,
+   "Sewer cover(vehicle loading)",
+   "750mm",
+   26,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Water cover",
+   "450mm",
+   26,
+   null,
+   "Note that this document need further analysing when doing any sort of development of or around a water asset"
+  ],
+  [
+   null,
+   null,
+   "Water cover(vehicle loading)",
+   "600mm",
+   26,
+   null,
+   null
+  ],
+  [
+   null,
+   "Commercial Pavements",
+   "Sewer cover",
+   "600mm",
+   27,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Sewer cover(vehicle loading)",
+   "900mm",
+   27,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Water cover",
+   "600mm",
+   27,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Water cover(vehicle loading)",
+   "750mm",
+   27,
+   null,
+   null
+  ],
+  [
+   null,
+   "Trees",
+   "Minimum setback",
+   "Half canopy radius",
+   28,
+   null,
+   null
+  ],
+  [
+   null,
+   "Lightweight Strctures",
+   "Footing to sewer",
+   "600mm",
+   29,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Footing to maintenance structure",
+   "600mm",
+   29,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Vertical seperation",
+   "750mm",
+   29,
+   null,
+   null
+  ],
+  [
+   null,
+   "Vent Shafts",
+   "Horizontal working space",
+   "2m",
+   31,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Above windows/eaves",
+   "2m",
+   31,
+   null,
+   null
+  ],
+  [
+   null,
+   "Fences",
+   "Fence post to sewer",
+   "600mm",
+   32,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Pipe cover",
+   "450mm",
+   32,
+   null,
+   null
+  ],
+  [
+   null,
+   "Masonry Walls",
+   "Footing to sewer",
+   "600mm",
+   33,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Pipe cover",
+   "450mm",
+   33,
+   null,
+   null
+  ],
+  [
+   null,
+   "Stormwater Absorption",
+   "Adjacent to sewer",
+   "900mm",
+   35,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Over sewer",
+   "600mm",
+   36,
+   null,
+   null
+  ],
+  [
+   null,
+   "Pools",
+   "Pool edge to sewer",
+   "900mm",
+   37,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Pool to maintenance structure",
+   "2m",
+   37,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Vertical cover over sewer",
+   "450mm",
+   38,
+   null,
+   null
+  ],
+  [
+   null,
+   "Residential Buildings",
+   "Building over sewer",
+   "1.5m",
+   39,
+   null,
+   null
+  ],
+  [
+   null,
+   "Foundations",
+   "Vertical cover",
+   "450mm",
+   40,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Below Zone of influence",
+   "300mm",
+   40,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Horizontal setback",
+   "900mm",
+   40,
+   null,
+   null
+  ],
+  [
+   null,
+   "Adjacent Foundations",
+   "Horizontal setback",
+   "900mm",
+   41,
+   null,
+   null
+  ],
+  [
+   null,
+   "Piled Foundations",
+   "Horizontal setback",
+   "Greater of 900 mm or 2x pile diameter",
+   43,
+   null,
+   null
+  ],
+  [
+   null,
+   "Utility Pits",
+   "Adjacent to sewer",
+   "300mm",
+   49,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Small pits",
+   "150mm",
+   49,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Adjacent to water",
+   "300mm",
+   50,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   "Small pits",
+   "150mm",
+   50,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Sydney Water Clearances": [
+  [
+   null,
+   "Horizontal Clearance",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "New Utility",
+   "Pressure water pipes ≤DN 200",
+   "Pressure water pipes >DN 200 to ≤DN 300",
+   "Non-pressure wastewater (sewer) pipes ≤DN 300",
+   "Pressure and vacuum wastewater (sewer) pipes ≤DN 200",
+   null,
+   null,
+   "Reference"
+  ],
+  [
+   null,
+   "Gas pipes ≤DN200",
+   300,
+   600,
+   300,
+   300,
+   null,
+   null,
+   "https://www.sydneywater.com.au/content/dam/sydneywater/documents/tech-guidelines-building-over-adjacent-pipe-assets.pdf"
+  ],
+  [
+   null,
+   "Gas pipes >DN200",
+   500,
+   600,
+   500,
+   500,
+   null,
+   null,
+   "Section 2.9, p.g. 21"
+  ],
+  [
+   null,
+   "Telecommunication conduits and cables",
+   300,
+   600,
+   300,
+   300,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Protected low and high voltage electricity conduits and cables",
+   1000,
+   1000,
+   500,
+   1000,
+   null,
+   null,
+   "Notes"
+  ],
+  [
+   null,
+   "Extra high voltage electricity conduits (exceeding 11kV) and cables",
+   "TBN",
+   "TBN",
+   "TBN",
+   "TBN",
+   null,
+   null,
+   "All dimensions in mm"
+  ],
+  [
+   null,
+   "Stormwater pipes",
+   300,
+   600,
+   300,
+   300,
+   null,
+   null,
+   "For electricity conduits and cables over or adjacent to our assets, must organise a specialist engineering assessment (SEA) to find a suitable solution."
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   "Proposed stormwater pipelines must cross over sewerage pipelines and proposed stormwater pipelines must cross under existing potable and recycled water pipelines."
+  ],
+  [
+   null,
+   "Vertical Clearance",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Utility",
+   "Pressure water pipes ≤DN300",
+   "Non-pressure wastewater (sewer) pipes ≤DN300",
+   "Pressure and vacuum wastewater (sewer) pipes ≤DN200",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Gas pipes ≤DN200",
+   300,
+   300,
+   300,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Gas pipes >DN200",
+   500,
+   500,
+   500,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Telecommunication conduits and cables",
+   300,
+   300,
+   300,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Protected low and high voltage electricity conduits and cables",
+   600,
+   300,
+   600,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Extra high voltage electricity conduits (exceeding 11kV) and cables",
+   "TBN",
+   "TBN",
+   "TBN",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Stormwater pipes",
+   300,
+   300,
+   300,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "Service type": [
+  [
+   "Service type",
+   "Authority name"
+  ],
+  [
+   "Gas mains up to 75mm diameter",
+   "Jemena"
+  ],
+  [
+   "Gas mains 75–200mm diameter",
+   "Jemena"
+  ],
+  [
+   "Gas mains greater than 200mm diameter",
+   "Jemena"
+  ],
+  [
+   "Telecommunication cables and/or conduits",
+   "Telstra"
+  ],
+  [
+   "Telecommunication cables and/or conduits",
+   "Optus"
+  ],
+  [
+   "Telecommunication cables and/or conduits",
+   "TPG"
+  ],
+  [
+   "Telecommunication cables and/or conduits",
+   "Uecomm"
+  ],
+  [
+   "Telecommunication cables and/or conduits",
+   "Primus"
+  ],
+  [
+   "Protected (2) low voltage electricity cables",
+   "Ausgrid"
+  ],
+  [
+   "Protected (2) low voltage electricity cables",
+   "Endeavour Energy"
+  ],
+  [
+   "Protected (2) high voltage electricity cables",
+   "Ausgrid"
+  ],
+  [
+   "Protected (2) high voltage electricity cables",
+   "Endeavour Energy"
+  ],
+  [
+   "Extra High voltage electricity cables",
+   "Ausgrid"
+  ],
+  [
+   "Extra High voltage electricity cables",
+   "Endeavour Energy"
+  ],
+  [
+   "Water main — pressure ≤DN200",
+   "Sydney Water"
+  ],
+  [
+   "Water main — pressure >DN200 to ≤DN300",
+   "Sydney Water"
+  ],
+  [
+   "Water main — >DN300",
+   "Sydney Water"
+  ],
+  [
+   "Sewer main — non-pressure (gravity) ≤DN300",
+   "Sydney Water"
+  ],
+  [
+   "Sewer main — pressure / vacuum ≤DN200",
+   "Sydney Water"
+  ],
+  [
+   "Drainage / stormwater",
+   "Unconfirmed asset owner"
+  ]
+ ],
+ "Full List of Sources": [
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "Reference",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "https://streetsopening.com.au/wp-content/uploads/2024/05/210222-SOCC-Guide-2018-Rev-5.5-Vert-Sep.pdf",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "https://aopt-p-001.sitecorecontenthub.cloud/api/public/content/a08d51ed3f104abcb948a917638dd6c1?v=5df4bb0f",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "https://lingering-feather-751.linkyhost.com",
+   null,
+   null,
+   null,
+   null,
+   "Accredited PlantLocators PDF on BYDA"
+  ],
+  [
+   null,
+   "https://falling-haze-584.linkyhost.com/",
+   null,
+   null,
+   null,
+   null,
+   "UG Manual Part C"
+  ],
+  [
+   null,
+   "https://www.jemena.com.au/siteassets/asset-folder/documents/gas/gas-9899-gl-cn-001-guideline-for-constructing-around-as4645-assets-rev-1__3.pdf",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SUB-6849%2120191210T012418.480%20GMT",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "https://www.sydneywater.com.au/content/dam/sydneywater/documents/guidelines-for-building-over-adjacent-to-sydney-water-stormwater-assets.pdf",
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   null,
+   "https://www.sydneywater.com.au/content/dam/sydneywater/documents/tech-guidelines-building-over-adjacent-pipe-assets.pdf",
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ]
+}

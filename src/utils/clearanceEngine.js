@@ -13,6 +13,7 @@ import {
 } from './featureRules';
 import { buildSectionModel } from './sectionGeometry';
 import { matchSource, isSecondary, citeText } from './sources';
+import { findAudit } from '../data/audit';
 import { ownerOf } from '../data/assetOwners';
 
 const { clearances, labels, keyToType } = CLEARANCE_DATA;
@@ -27,8 +28,12 @@ export function typeForKey(key) {
 }
 
 // Governing clearance for a proposed service near one existing service.
-export function lookupClearance(proposedKey, existingKey) {
-  const cell = clearances?.[proposedKey]?.[existingKey];
+export function lookupClearance(proposedKey, existingKey, proposedOwner, existingOwner) {
+  const audit = findAudit(proposedKey, proposedOwner, existingKey, existingOwner);
+  const cell = audit ? {
+    ...audit,
+    source: { doc: audit.doc, ref: audit.ref },
+  } : clearances?.[proposedKey]?.[existingKey];
   if (!cell) {
     return {
       proposedKey, existingKey,
@@ -37,8 +42,10 @@ export function lookupClearance(proposedKey, existingKey) {
   }
   const isTbn = cell.h === 'TBN' || cell.v === 'TBN';
   // Register entry for the cited document (version, reference type).
-  const register = matchSource(cell.source);
+  // Avoid assigning a combined citation to just its first source.
+  const register = audit?.doc.includes(';') ? null : matchSource(cell.source);
   return {
+    auditRow: audit?.number,
     register,
     refType: register?.reference_type ?? null,
     proposedKey,
@@ -225,7 +232,7 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
     };
   }
 
-  const published = lookupClearance(proposedKey, key);
+  const published = lookupClearance(proposedKey, key, ownerOf(ctx.proposedOwner)?.id, owner?.id);
   // A specific owner picked in the form: only its own rules (and general
   // 'any' rules) apply. Unknown / other / not recorded: every owner's rules
   // for this asset type apply, the conservative choice.
@@ -255,6 +262,8 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   };
   // Governing: the stricter of the two; on a tie the owner requirement is cited.
   const pick = (own, gen) => {
+    // A numeric rule alone cannot resolve an explicitly negotiated clearance.
+    if (published.auditRow && gen === 'TBN') return { value: gen, basis: 'published' };
     if (!secondary) return own;
     if (isNum(own.value) && (!isNum(gen) || own.value >= gen)) return own;
     if (isNum(gen) || gen === 'TBN') return { value: gen, basis: 'published' };
@@ -279,7 +288,9 @@ function assessPairBase(proposedKey, entry, ctx = {}) {
   //   null   no owner recorded (sections saved before owners existed)
   const ownerVerified = !owner ? null : specificOwner ? ownRules.length > 0 : false;
   const confText = published.confidence ? `${String(published.confidence).toLowerCase()} confidence` : 'confidence not rated';
-  if (owner && !specificOwner) {
+  if (published.auditRow) {
+    risk.factors.push(`Full Clearances Audit row ${published.auditRow} · ${confText}. Confirm applicable conditions with the asset owners before design sign-off.`);
+  } else if (owner && !specificOwner) {
     risk.factors.push('Asset owner not confirmed — values are for this asset type, from any owner\'s rules and general guidance. Confirm the owner (BYDA response) and their requirements before relying on them.');
   } else if (specificOwner && !ownRules.length) {
     risk.factors.push(isSecondary(published.register)

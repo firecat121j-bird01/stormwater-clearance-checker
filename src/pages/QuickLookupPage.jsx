@@ -64,8 +64,8 @@ export default function QuickLookupPage({ onBack }) {
             Proposed asset owner is not verified in the dataset. Confirm the owner and its requirements.
           </p>}
           <p className="callout">
-            The owner picked for each service decides which rules apply. Where that owner has no
-            recorded rule, the SOCC general figure is the fallback and is labelled with its confidence.
+            Exact service and owner pairs use Full Clearances Audit figures. Other pairs use the
+            existing clearance tables. Stricter applicable rules still govern numerical limits.
             Change an owner in the table to recheck. Risk labels are reference-level only.
           </p>
           <ClearanceResults

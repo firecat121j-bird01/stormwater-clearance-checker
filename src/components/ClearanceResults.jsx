@@ -140,6 +140,7 @@ function basisOf(p) {
     return { text: `${shortName(p.owner)} rule`, cls: 'owner' };
   }
   const conf = confOf(p);
+  if (p.published.auditRow) return { text: `Audit #${p.published.auditRow} · ${p.published.confidence}`, cls: 'secondary' };
   if (p.secondaryOnly) {
     return isSpecificOwner(p.owner)
       ? { text: `No ${shortName(p.owner)} rule · SOCC fallback${conf ? ` · ${conf}` : ''}`, cls: 'secondary' }
@@ -155,6 +156,7 @@ function basisOf(p) {
 
 // Label for the owner / authority dataset row in the detail card.
 function ownerRowLabel(p) {
+  if (p.published.auditRow && !p.values.general) return 'Audit and applicable authority rules';
   if (!p.owner) return 'Asset owner / authority';
   if (!isSpecificOwner(p.owner)) return 'Authority requirement (any owner of this asset type)';
   if (!p.ownRules?.length) return `Authority requirement (no ${p.owner.name} rule recorded)`;

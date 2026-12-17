@@ -322,9 +322,8 @@ export default function AssetNoteForm({ onSave, onCancel, saving, hidden, onRequ
           <Group {...groupProps}>
           <div className="note-form__section-label">Existing nearby services</div>
           <p className="cross-hint">
-            Select the asset owner for each service. &quot;New candidate&quot; owners are recorded
-            for identification only: no owner-specific requirements are in the dataset yet, so
-            the asset-type values are used and flagged for confirmation.
+            Select both owners to match the Full Clearances Audit. Confirm new candidate owners
+            and any unverified requirements directly with the authority.
           </p>
           {rows.map((row, i) => (
             <div className="existing-service" key={i}>

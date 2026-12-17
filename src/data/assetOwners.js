@@ -11,12 +11,14 @@
 
 export const OWNERS = [
   { id: 'telstra', name: 'Telstra', rules: 'telstra', verified: true },
-  { id: 'optus', name: 'Optus (incl. Uecomm)', short: 'Optus', rules: null, verified: false },
+  { id: 'optus', name: 'Optus', rules: null, verified: false },
   { id: 'nbn', name: 'nbn', rules: 'nbn', verified: true },
   { id: 'pipe', name: 'PIPE Networks (TPG legacy, now Vocus)', short: 'PIPE Networks', rules: 'pipe', verified: true },
+  { id: 'uecomm', name: 'Uecomm', rules: null, verified: false },
+  { id: 'primus', name: 'Primus', rules: null, verified: false },
   { id: 'aarnet', name: 'AARNet / other fibre carrier', rules: null, verified: false },
   { id: 'vocus', name: 'Vocus (incl. former TPG fibre, PIPE, AAPT, Nextgen)', short: 'Vocus', rules: null, verified: false },
-  { id: 'tpg', name: 'TPG Telecom (mobile sites)', rules: null, verified: false },
+  { id: 'tpg', name: 'TPG', rules: null, verified: false },
   { id: 'ausgrid', name: 'Ausgrid', rules: 'ausgrid', verified: true },
   { id: 'endeavour', name: 'Endeavour Energy', rules: 'endeavour', verified: true },
   { id: 'transgrid', name: 'Transgrid', rules: 'transgrid', verified: true },
@@ -41,7 +43,7 @@ export const OWNER_BY_ID = Object.fromEntries(OWNERS.map((o) => [o.id, o]));
 // Owners offered for a service type / asset key, most likely first. Unknown
 // and Other are always offered.
 const BY_TYPE = {
-  telecommunications: ['telstra', 'nbn', 'optus', 'vocus', 'pipe', 'aarnet', 'tpg'],
+  telecommunications: ['telstra', 'nbn', 'optus', 'vocus', 'pipe', 'aarnet', 'tpg', 'uecomm', 'primus'],
   electrical: ['ausgrid', 'endeavour', 'transgrid', 'essential', 'private_network'],
   gas: ['jemena', 'jemena_hp', 'apa', 'fuel_pipelines'],
   water: ['sydney_water', 'waternsw', 'private_recycled', 'hunter_water'],
@@ -72,6 +74,8 @@ export function assetsFor(group, owner) {
 // prototype, the owner's name.
 export function ownerOf(value) {
   if (!value) return null;
+  if (value === 'Optus (incl. Uecomm)') return OWNER_BY_ID.optus;
+  if (value === 'TPG Telecom (mobile sites)') return OWNER_BY_ID.tpg;
   return OWNER_BY_ID[value]
     ?? OWNERS.find((o) => o.name.toLowerCase() === String(value).toLowerCase())
     ?? (/council/i.test(value) ? OWNER_BY_ID.council : OWNER_BY_ID.other);

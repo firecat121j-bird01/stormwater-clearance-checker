@@ -2166,3 +2166,20 @@ a { color: #277BAA; }
 .quick-strip__title { color: var(--ink); white-space: nowrap; }
 .quick-strip__text { flex: 1 1 280px; color: var(--ink-soft); }
 .quick-strip__action { margin-left: auto; white-space: nowrap; }
+
+/* Workbook browser */
+.topbar { flex-wrap: wrap; }
+.audit h1 { color: var(--ink); margin: 18px 0; }
+.audit-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(195px,100%),1fr)); gap: 12px; align-items: end; margin-bottom: 16px; }
+.audit-tools .form-field, .audit-tools select { min-width: 0; width: 100%; }
+.audit-scroll { max-height: 65vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.audit table { width: 100%; border-spacing: 0; background: white; text-align: left; font-size: 14px; }
+.audit th, .audit td { padding: 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.audit thead th { position: sticky; top: 0; background: var(--ink); color: white; }
+.audit tbody th { color: var(--ink-soft); }
+.audit td { min-width: 110px; max-width: 340px; overflow-wrap: anywhere; white-space: pre-line; }
+.audit td:last-child { min-width: 260px; }
+.audit td strong, .audit td small { display: block; color: var(--ink); }
+.audit td small { margin-top: 6px; font-size: 13px; }
+.audit tr:nth-child(even) { background: var(--film); }
+.audit tbody tr:hover { background: var(--accent-soft); }

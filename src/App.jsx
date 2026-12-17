@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AuditPage from './pages/AuditPage.jsx';
 import HomePage from './pages/Homepage.jsx';
 import PlanReviewPage from './pages/PlanReviewPage.jsx';
 import QuickLookupPage from './pages/QuickLookupPage.jsx';
@@ -12,8 +13,9 @@ export default function App() {
   const openPlan=(plan,options={})=>{setReviewOptions(options);setActivePlan(plan);};
   const [quickLookup, setQuickLookup] = useState(false);
   const [authorities, setAuthorities] = useState(false);
-  const goHome = () => { setActivePlan(null); setQuickLookup(false); setAuthorities(false); };
-  const openAuthorities = () => { setActivePlan(null); setQuickLookup(false); setAuthorities(true); window.scrollTo(0, 0); };
+  const [audit, setAudit] = useState(false);
+  const goHome = () => { setAudit(false); setActivePlan(null); setQuickLookup(false); setAuthorities(false); };
+  const openAuthorities = () => { goHome(); setAuthorities(true); window.scrollTo(0, 0); };
 
   return (
     <div className="App">
@@ -25,11 +27,17 @@ export default function App() {
         <button type="button" className={`topbar__link ${authorities ? 'topbar__link--on' : ''}`} onClick={openAuthorities}>
           Authorities
         </button>
+        <button type="button" className={`topbar__link ${audit ? 'topbar__link--on' : ''}`}
+          onClick={() => { goHome(); setAudit(true); window.scrollTo(0, 0); }}>
+          Full Clearances Audit
+        </button>
         <span className="topbar__tag">Sydney underground services · design reference</span>
       </nav>
 
       <main className="app__main">
-        {activePlan ? (
+        {audit ? (
+          <AuditPage onBack={goHome} />
+        ) : activePlan ? (
           <PlanReviewPage key={activePlan.id} plan={activePlan} onBack={goHome} {...reviewOptions} />
         ) : authorities ? (
           <AuthoritiesPage onBack={goHome} />

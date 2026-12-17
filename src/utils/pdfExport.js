@@ -330,7 +330,8 @@ export async function generateReport({ plan, annotations, planImgSrc, sectionIma
           .join(', ') || '-',
         h: p.governing.status === 'connection' ? 'Junction' : fmtVal(p.governing.h) + ruleTag(p.governing.hBasis, p),
         v: p.governing.status === 'connection' ? 'n/a' : fmtVal(p.governing.v) + ruleTag(p.governing.vBasis, p),
-        conf: c.status === 'calc' ? 'Calculated'
+        conf: c.auditRow ? `Audit #${c.auditRow} ${c.confidence}`
+          : c.status === 'calc' ? 'Calculated'
           : p.secondaryOnly ? 'SOCC only'
             : p.ownerVerified === false ? 'Owner unverif.'
             : p.values?.owner?.present ? 'Asset owner' : '-',

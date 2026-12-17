@@ -366,3 +366,19 @@ Each editable section has an Edit button and a delete confirmation dialog. Edits
 Local demo mode supports edits through IndexedDB. Cloud edits use a normal Supabase UPDATE constrained by section and plan ID; the original setup.sql does not grant UPDATE or establish an update policy. The database administrator must configure appropriate authenticated, authorised update access before this works on a cloud database without existing update permission. This change does not grant public UPDATE, alter production policies, or delete/reinsert records to bypass them.
 
 Acceptance checks: cancel deletion; confirm deletion of one disposable test section only; verify other sections and plan unchanged. Edit only a note and retain geometry, measurements and placements; edit asset/interaction and recheck reset placements; test save failure without discarding original inputs. Test local and authorised cloud storage separately.
+
+### Full Clearances Audit
+
+The audit browser displays the nine labelled columns of the 418 ordered pairs
+in Clearance Spreadsheet-3.xlsx. The other 14 sheets are searchable references.
+Only exact proposed and existing service and authority matches supply audit
+figures to the assessment engine. It still applies stricter numeric separation
+rules and keeps TBN unresolved. Non-service proposals (tree, foundation, pole)
+are reference rows. They do not describe services near existing features.
+
+To refresh the bundled data, install openpyxl and run
+`python tools/import_audit.py /path/to/workbook.xlsx` followed by
+`node tools/check-audit.mjs` and `npm run build`. Review the generated JSON for
+private project information before publishing. The importer excludes editorial
+comments outside columns A–I of the audit and strips project identifiers from
+the original PIPE document titles. Keep the source workbook outside the repository.
