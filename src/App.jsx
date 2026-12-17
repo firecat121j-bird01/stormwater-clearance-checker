@@ -3,7 +3,6 @@ import AuditPage from './pages/AuditPage.jsx';
 import HomePage from './pages/Homepage.jsx';
 import PlanReviewPage from './pages/PlanReviewPage.jsx';
 import QuickLookupPage from './pages/QuickLookupPage.jsx';
-import AuthoritiesPage from './pages/AuthoritiesPage.jsx';
 import ZapierChatbot from './components/ZapierChatbot.jsx';
 import './App.css';
 
@@ -12,10 +11,8 @@ export default function App() {
   const [reviewOptions,setReviewOptions]=useState({});
   const openPlan=(plan,options={})=>{setReviewOptions(options);setActivePlan(plan);};
   const [quickLookup, setQuickLookup] = useState(false);
-  const [authorities, setAuthorities] = useState(false);
   const [audit, setAudit] = useState(false);
-  const goHome = () => { setAudit(false); setActivePlan(null); setQuickLookup(false); setAuthorities(false); };
-  const openAuthorities = () => { goHome(); setAuthorities(true); window.scrollTo(0, 0); };
+  const goHome = () => { setAudit(false); setActivePlan(null); setQuickLookup(false); };
 
   return (
     <div className="App">
@@ -23,9 +20,6 @@ export default function App() {
         <button className="topbar__brand" onClick={goHome}>
           <span className="topbar__mark">▤</span>
           Underground Clearance Checker
-        </button>
-        <button type="button" className={`topbar__link ${authorities ? 'topbar__link--on' : ''}`} onClick={openAuthorities}>
-          Authorities
         </button>
         <button type="button" className={`topbar__link ${audit ? 'topbar__link--on' : ''}`}
           onClick={() => { goHome(); setAudit(true); window.scrollTo(0, 0); }}>
@@ -39,12 +33,10 @@ export default function App() {
           <AuditPage onBack={goHome} />
         ) : activePlan ? (
           <PlanReviewPage key={activePlan.id} plan={activePlan} onBack={goHome} {...reviewOptions} />
-        ) : authorities ? (
-          <AuthoritiesPage onBack={goHome} />
         ) : quickLookup ? (
           <QuickLookupPage onBack={goHome} />
         ) : (
-          <HomePage onOpenPlan={openPlan} onQuickLookup={() => setQuickLookup(true)} onAuthorities={openAuthorities} />
+          <HomePage onOpenPlan={openPlan} onQuickLookup={() => setQuickLookup(true)} />
         )}
       </main>
 

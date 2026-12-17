@@ -187,19 +187,10 @@ recorded; checked by / date start blank for the team to fill in when a rule is
 checked against the PDF. Unchecked rules show "Not yet checked".
 `npm run check-data` reports how many rules have been checked.
 
-## Authorities (Project A register) and authority rule finder
+## Authority rule finder
 
-The **Authorities** page (top bar, or the link under *Quick lookup* on the home
-page) lists every authority in the Project A brief from
-`csvData/authorities.csv`: assets, where in Sydney, the key rule, guideline
-edition and link, how the data is obtained, phase, confidence and whether the
-winter tool already covered it. Filter by category, phase, "not fully in the
-winter tool" or search text.
-
-*See N rules* on a card opens the **authority rule finder** (what you are
-installing → authority → existing service) on that authority. The finder is
-also a tab, *Authority rules*, in the results of the plan review and the quick
-lookup, opened on the owner of the first nearby service that has rules.
+The **Authority rules** tab in plan review and quick lookup results opens
+on the first nearby service owner with recorded rules.
 
 - `csvData/authorities.csv` — the register. App columns: `id`, `owner_id`
   (owner in `src/data/assetOwners.js`) and `rule_finder_authorities`
@@ -209,14 +200,10 @@ lookup, opened on the owner of the first nearby service that has rules.
   `python3 tools/generate_authority_rules.py "/path/to/02-01-Services Clearance Database-vC.xlsx"`
   (do not edit by hand).
 - `src/utils/authorityRegister.js`, `src/utils/authorityFinder.js`,
-  `src/components/AuthorityRuleFinder.jsx`, `src/pages/AuthoritiesPage.jsx`.
+  `src/components/AuthorityRuleFinder.jsx`.
 
-The new authorities (Transgrid, Essential Energy, private networks, Vocus, TPG,
-Jemena high-pressure, fuel pipelines, WaterNSW, private recycled water) can be
-picked as asset owners. They are "new candidate" owners: the clearance
-calculation keeps the asset-type values for them and flags the pair, and their
-own rules are shown in the rule finder. `npm run check-data` validates the
-register.
+The asset filters use `src/data/serviceOptions.js`. The rule finder uses the
+register for owner mappings. `npm run check-data` validates the register.
 
 ## Asset-owner tree clearances
 

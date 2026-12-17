@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import UploadPlan from '../components/UploadPlan';
 import PlanList from '../components/PlanList';
 import ProjectLibrary from '../components/ProjectLibrary';
-import { AUTHORITIES } from '../utils/authorityRegister';
 import { isSupabaseConfigured } from '../services/supabaseClient';
 import { listPlans, deletePlan } from '../services/plansService';
 import Robert_bird_logo from '../assets/Robert_bird_logo.png';
@@ -15,7 +14,7 @@ const STEPS = [
   ['Check', 'Get governing clearances, authority rules and a risk ranking — filter by authority, interaction and work method.'],
 ];
 
-export default function HomePage({ onOpenPlan, onQuickLookup, onAuthorities }) {
+export default function HomePage({ onOpenPlan, onQuickLookup }) {
   const [plans, setPlans] = useState([]);
   const [error, setError] = useState(null);
   const [newId, setNewId] = useState(null);
@@ -63,8 +62,7 @@ export default function HomePage({ onOpenPlan, onQuickLookup, onAuthorities }) {
         </article>
         <aside className="quick-strip" aria-label="Quick clearance lookup">
           <strong className="quick-strip__title">Quick clearance lookup</strong>
-          <span className="quick-strip__text">No drawing? Select the assets and get applicable guidance. Or browse the{' '}
-            <button type="button" className="linkish" onClick={onAuthorities}>{AUTHORITIES.length} authorities</button>.</span>
+          <span className="quick-strip__text">No drawing? Select the assets and get applicable guidance.</span>
           <button type="button" className="btn btn--ghost btn--sm quick-strip__action" onClick={onQuickLookup}>Check clearances →</button>
         </aside>
       </section>
