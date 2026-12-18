@@ -138,7 +138,8 @@ function basisOf(p) {
   if (p.published.status === 'none' && !p.values.owner.present) return { text: 'No data', cls: 'none' };
   const gov = governingRules(p);
   if (isSpecificOwner(p.owner) && gov.some((r) => r.authority === p.owner.rules)) {
-    return { text: `${shortName(p.owner)} rule`, cls: 'owner' };
+    const audit = p.published.auditRow ? ` · Audit #${p.published.auditRow}` : '';
+    return { text: `${shortName(p.owner)} rule${audit}`, cls: 'owner' };
   }
   const conf = confOf(p);
   if (p.published.auditRow) return { text: `Audit #${p.published.auditRow} · ${p.published.confidence}`, cls: 'secondary' };
@@ -157,7 +158,6 @@ function basisOf(p) {
 
 // Label for the owner / authority dataset row in the detail card.
 function ownerRowLabel(p) {
-  if (p.published.auditRow && !p.values.general) return 'Audit and applicable authority rules';
   if (!p.owner) return 'Asset owner / authority';
   if (!isSpecificOwner(p.owner)) return 'Authority requirement (any owner of this asset type)';
   if (!p.ownRules?.length) return `Authority requirement (no ${p.owner.name} rule recorded)`;
@@ -408,6 +408,14 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
       && pass(riskFilter, p.risk.level)
       && (flagFilter.size === 0 || flagsOf(p).some((f) => flagFilter.has(f))));
 
+  function changeOwner(index, owner) {
+    // The new assessment can change all three facets and hide the edited row.
+    if (authFilter.size) setAuthFilter(new Set());
+    if (riskFilter.size) setRiskFilter(new Set());
+    if (flagFilter.size) setFlagFilter(new Set());
+    onOwnerChange(index, owner);
+  }
+
   const rulesShown = (p) => p.rules.filter((r) =>
     (pass(authFilter, r.displayAuthority) || authFilter.has(p.authority))
     && (r.kind !== 'method' || pass(methodFilter, r.work_method)));
@@ -471,37 +479,62 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                   <thead>
                     <tr><th>Dataset</th><th className="num">H</th><th className="num">V</th></tr>
                   </thead>
-                  <tbody>
-                    <tr className={p.values.owner.present ? '' : 'dataset-compare--missing'}>
-                      <td>
-                        {ownerRowLabel(p)}
-                      </td>
-                      {p.values.owner.present ? (<>
-                        <td className="num">{fmt(p.values.owner.h)}</td>
-                        <td className="num">{fmt(p.values.owner.v)}</td>
-                      </>) : (
-                        <td colSpan={2}>Not recorded</td>
+                  {published.auditRow ? (
+                    <tbody>
+                      <tr>
+                        <td>
+                          Full Clearances Audit #{published.auditRow} · {p.owner?.name} · {published.confidence}
+                          {p.values.general && ' · General guidance (SOCC)'}
+                        </td>
+                        <td className="num">{fmt(published.h)}</td>
+                        <td className="num">{fmt(published.v)}</td>
+                      </tr>
+                      {governingRules(p).map(rule => (
+                        <tr key={rule.id}>
+                          <td>{basisCite(p, rule.id)}</td>
+                          <td className="num">{fmt(rule.min_horizontal_mm)}</td>
+                          <td className="num">{fmt(rule.min_vertical_mm)}</td>
+                        </tr>
+                      ))}
+                      {p.values.general && !p.ownRules?.length && (
+                        <tr className="dataset-compare__ref">
+                          <td colSpan={3}>Confirm owner-specific requirements with {p.owner?.name}.</td>
+                        </tr>
                       )}
-                    </tr>
-                    <tr className={`dataset-compare__ref ${p.values.owner.present ? '' : 'dataset-compare--missing'}`}>
-                      <td colSpan={3}>
-                        {p.values.owner.present
-                          ? [...new Set([p.values.owner.hBasis, p.values.owner.vBasis])]
-                            .filter(Boolean).map((bs) => basisCite(p, bs)).join(' · ')
-                          : 'Confirm the owner-specific clearance with the asset owner.'}
-                      </td>
-                    </tr>
-                    {p.values.general && (<>
-                      <tr className="dataset-compare--secondary">
-                        <td>General guidance (SOCC, secondary)</td>
-                        <td className="num">{fmt(p.values.general.h)}</td>
-                        <td className="num">{fmt(p.values.general.v)}</td>
+                    </tbody>
+                  ) : (
+                    <tbody>
+                      <tr className={p.values.owner.present ? '' : 'dataset-compare--missing'}>
+                        <td>
+                          {ownerRowLabel(p)}
+                        </td>
+                        {p.values.owner.present ? (<>
+                          <td className="num">{fmt(p.values.owner.h)}</td>
+                          <td className="num">{fmt(p.values.owner.v)}</td>
+                        </>) : (
+                          <td colSpan={2}>Not recorded</td>
+                        )}
                       </tr>
-                      <tr className="dataset-compare--secondary dataset-compare__ref">
-                        <td colSpan={3}>{citeText(p.values.general.register, p.values.general.source?.ref)}</td>
+                      <tr className={`dataset-compare__ref ${p.values.owner.present ? '' : 'dataset-compare--missing'}`}>
+                        <td colSpan={3}>
+                          {p.values.owner.present
+                            ? [...new Set([p.values.owner.hBasis, p.values.owner.vBasis])]
+                              .filter(Boolean).map((bs) => basisCite(p, bs)).join(' · ')
+                            : 'Confirm the owner-specific clearance with the asset owner.'}
+                        </td>
                       </tr>
-                    </>)}
-                  </tbody>
+                      {p.values.general && (<>
+                        <tr className="dataset-compare--secondary">
+                          <td>General guidance (SOCC, secondary)</td>
+                          <td className="num">{fmt(p.values.general.h)}</td>
+                          <td className="num">{fmt(p.values.general.v)}</td>
+                        </tr>
+                        <tr className="dataset-compare--secondary dataset-compare__ref">
+                          <td colSpan={3}>{citeText(p.values.general.register, p.values.general.source?.ref)}</td>
+                        </tr>
+                      </>)}
+                    </tbody>
+                  )}
                 </table>
               )}
               <p className="pair-detail__src">
@@ -668,7 +701,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                     <td>
                       {labelForKey(p.key)}
                       {onOwnerChange && p.published.status !== 'calc'
-                        ? <><br /><OwnerPicker p={p} onChange={onOwnerChange} /></>
+                        ? <><br /><OwnerPicker p={p} onChange={changeOwner} /></>
                         : p.owner ? <><br /><OwnerTag p={p} /></> : null}
                     </td>
                     <td>{relText(p)}</td>
