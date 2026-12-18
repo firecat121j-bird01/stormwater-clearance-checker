@@ -52,6 +52,8 @@ export default function PlanReviewPage({ plan, onBack, readOnly = false, annotat
   const [deleting,setDeleting]=useState(false);
   const [actionError,setActionError]=useState(null);
   const actionLock=useRef(false);
+  const [ownerSaving, setOwnerSaving] = useState(null);
+  const [ownerErrors, setOwnerErrors] = useState({});
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState(null);
   const [planImgSrc, setPlanImgSrc] = useState(null);
@@ -124,6 +126,7 @@ export default function PlanReviewPage({ plan, onBack, readOnly = false, annotat
         const updated=await updateAnnotation(editing,fields,placements);
         setAnnotations(list=>list.map(a=>a.id===updated.id?updated:a));
         if(changed)setSectionAssets(prev=>({...prev,[updated.id]:placements}));
+        setOwnerErrors(prev => ({ ...prev, [updated.id]: null }));
         setSelected(updated);setEditing(null);setMeasureReq(null);setMode('pan');
         return;
       }
@@ -273,19 +276,40 @@ export default function PlanReviewPage({ plan, onBack, readOnly = false, annotat
             guide and section view need the full width. */}
         {selected && (
           <div className="review__results" ref={fullResultsRef}>
+            {ownerSaving === selected.id && <p role="status">Saving authority…</p>}
+            {ownerErrors[selected.id] && <p role="alert" className="callout callout--warn">
+              Authority change is temporary. Results and reports use this selection until you leave the plan.
+              {' '}{ownerErrors[selected.id]}
+            </p>}
             <ClearanceResults
+              key={selected.id}
+              ownerDisabled={ownerSaving !== null || !!editing || !!pending || !!deleteTarget}
               group={selected}
               reportControls={{annotations,selectedId:selected.id,onSelect:a=>{setSelected(a);focusOn(a);},onDownload:handleDownloadReport,exporting}}
               referenceOnly={readOnly}
               onOwnerChange={readOnly ? undefined : async (i, owner) => {
                 // Owner changes the rules, not the section geometry: keep placements.
                 const existing = (selected.existing ?? []).map((e, j) => (j === i ? { ...e, existing_authority: owner } : e));
+                if (actionLock.current) return;
+                actionLock.current = true;
+                const next = { ...selected, existing };
+                setOwnerSaving(selected.id);
+                setOwnerErrors(prev => ({ ...prev, [selected.id]: null }));
+                // Reassess immediately, including the sidebar and report diagrams.
+                setAnnotations(list => list.map(a => a.id === next.id ? next : a));
+                setSelected(next);
                 try {
-                  const updated = await updateAnnotation(selected, { ...selected, existing }, undefined);
-                  setAnnotations((list) => list.map((a) => (a.id === updated.id ? updated : a)));
-                  setSelected(updated);
+                  const updated = await updateAnnotation(selected, next, undefined);
+                  if (updated?.existing?.[i]?.existing_authority !== owner) {
+                    throw new Error('The saved section did not retain the selected authority.');
+                  }
+                  setAnnotations(list => list.map(a => a.id === updated.id ? updated : a));
+                  setSelected(current => current?.id === updated.id ? updated : current);
                 } catch (e) {
-                  setError('Could not change the owner: ' + (e.message ?? e));
+                  setOwnerErrors(prev => ({ ...prev, [next.id]: e.message || 'Save failed.' }));
+                } finally {
+                  actionLock.current = false;
+                  setOwnerSaving(null);
                 }
               }}
               sectionAssets={sectionAssets[selected.id]}

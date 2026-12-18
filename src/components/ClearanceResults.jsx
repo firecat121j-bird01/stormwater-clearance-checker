@@ -205,12 +205,13 @@ function ownerOptionsFor(p) {
 
 // Owner picker in the summary table: changing it re-runs the check with that
 // owner's rules (SOCC general guidance where the owner has none).
-function OwnerPicker({ p, onChange }) {
+function OwnerPicker({ p, onChange, disabled }) {
   const opts = ownerOptionsFor(p);
   if (!opts.length) return <OwnerTag p={p} />;
   return (
     <select
       className="owner-picker"
+      disabled={disabled}
       aria-label={`Owner of ${labelForKey(p.key)}`}
       value={p.owner?.id ?? ''}
       onChange={(e) => onChange(p.index, e.target.value)}
@@ -349,7 +350,7 @@ function SourceLink({ source, register }) {
   );
 }
 
-export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, onOwnerChange, referenceOnly = false, reportControls }) {
+export default function ClearanceResults({ group, sectionAssets, onSectionAssetsChange, onOwnerChange, ownerDisabled = false, referenceOnly = false, reportControls }) {
   const [selectedTab, setTab] = useState('clearances');
   const tab = selectedTab === 'section' && isNewFeature(group?.proposed_key) ? 'clearances' : selectedTab;
   // Rule finder opened from another tab on a given condition (e.g. Structure).
@@ -368,6 +369,11 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
   const [flagFilter, setFlagFilter] = useState(() => new Set());
 
   const proposedKey = group?.proposed_key ?? null;
+  const condition = finderSeed?.condition || ({
+    new_tree: 'Tree', new_structure: 'Structure', new_light_pole: 'Light pole',
+  }[proposedKey] ?? 'Clearance');
+  const finderOwner = (group?.existing ?? []).map(e => finderAuthorityForOwner(e.existing_authority))
+    .find(a => a && authoritiesFor(condition, { includeOther: true }).includes(a));
   const existingKeys = useMemo(
     () => (group?.existing ?? []).map((e) => e.existing_key),
     [group],
@@ -413,6 +419,8 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
     if (authFilter.size) setAuthFilter(new Set());
     if (riskFilter.size) setRiskFilter(new Set());
     if (flagFilter.size) setFlagFilter(new Set());
+    setFinderSeed(null);
+    setMethodFilter(new Set());
     onOwnerChange(index, owner);
   }
 
@@ -621,20 +629,26 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
         </button>}
       </div>
 
+      {tab !== 'clearances' && pairs.map((p, i) => (
+        <p className="callout" key={i}>
+          Existing {labelForKey(p.key)} · {ownerName(p.entry.existing_authority)} · {relText(p)}
+          {p.governing.status !== 'connection' && <> · Horizontal {fmt(p.governing.h)} · Vertical {fmt(p.governing.v)}</>}
+          {' · '}{basisOf(p).text}
+        </p>
+      ))}
+
       {tab === 'authority' && (
         <div className="tab-panel">
           <p className="arf__intro">
-            Every authority's own rules, including trees, structures, light poles and excavation.
-            Opens on the owner of the first nearby service that has rules.
+            {finderOwner ? `Rule finder opens on ${finderOwner}. ` :
+              'No matching authority rules for this selection. Choose another authority below for reference only. '}
+            See Clearances for the audit values.
           </p>
           <AuthorityRuleFinder
-            key={finderSeed?.n ?? 0}
+            key={JSON.stringify([condition, finderOwner, finderSeed?.n])}
             compact
-            initialCondition={finderSeed?.condition ?? ''}
-            initialAuthority={finderSeed?.condition
-              ? ((group?.existing ?? []).map((e) => finderAuthorityForOwner(e.existing_authority))
-                .find((a) => a && authoritiesFor(finderSeed.condition, { includeOther: true }).includes(a)) ?? '')
-              : ((group?.existing ?? []).map((e) => finderAuthorityForOwner(e.existing_authority)).find(Boolean) ?? '')}
+            initialCondition={condition}
+            initialAuthority={finderOwner ?? ''}
           />
         </div>
       )}
@@ -701,7 +715,7 @@ export default function ClearanceResults({ group, sectionAssets, onSectionAssets
                     <td>
                       {labelForKey(p.key)}
                       {onOwnerChange && p.published.status !== 'calc'
-                        ? <><br /><OwnerPicker p={p} onChange={changeOwner} /></>
+                        ? <><br /><OwnerPicker disabled={ownerDisabled} p={p} onChange={changeOwner} /></>
                         : p.owner ? <><br /><OwnerTag p={p} /></> : null}
                     </td>
                     <td>{relText(p)}</td>
